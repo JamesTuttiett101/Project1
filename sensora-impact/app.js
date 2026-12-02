@@ -21,7 +21,6 @@
     return (+p[2]) + " " + m + " " + p[0];
   }
   /* Banner, money, footer */
-  $("approval-text").textContent = D.meta.approvalBanner;
   $("money").textContent = D.moneyRaised.display;
   $("money-cap").textContent = D.moneyRaised.caption;
   var up = $("updated"); up.textContent = fmtDate(D.meta.lastUpdated); up.setAttribute("datetime", D.meta.lastUpdated);
@@ -50,7 +49,7 @@
   var q = $("quote");
   q.appendChild(el("p", null, "“" + S.quote + "”"));
   q.appendChild(el("cite", null, S.quoteBy));
-  var colours = ["#FFD23F", "#FF7A1A", "#FF6FA8", "#FF2BD6", "#1EC8C8"];
+  var colours = ["#FFF444", "#FF1F3D", "#16E0E4", "#7A3CFF", "#16E0E4"];
   S.beats.forEach(function (b, i) {
     var li = el("li", { style: "--c:" + colours[i % colours.length] });
     li.appendChild(el("h3", null, b.title));
@@ -119,7 +118,7 @@
   /* ---------- Chef carousel: slow continuous drift, seamless loop ---------- */
   var view = $("car-view"), track = $("car-track"), count = $("car-count");
   var btnPrev = $("car-prev"), btnNext = $("car-next"), btnPause = $("car-pause");
-  var cardColours = ["#FF002E", "#FFD23F", "#FF7A1A", "#FF6FA8", "#1EC8C8", "#FF2BD6", "#FF3D7F"];
+  var cardColours = ["#FF1F3D", "#FFF444", "#FF1F3D", "#16E0E4", "#16E0E4", "#7A3CFF", "#FF1F3D"];
   var SPEED = 26;           // pixels per second of drift
   var RESUME_AFTER = 3500;  // ms after the last touch before drifting again
   var pos = 0, setW = 0, n = 0, last = 0, lastTouch = 0, tween = null;
