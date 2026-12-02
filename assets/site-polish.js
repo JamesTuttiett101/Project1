@@ -72,3 +72,22 @@
         update();
     }
 })();
+
+/* Sideways-scrolling rows: make them reachable and scrollable with the keyboard */
+(function () {
+  function label(el) {
+    var sec = el.closest("section"); var h = sec && sec.querySelector("h2, h3");
+    return (h ? h.textContent.trim() + ": " : "") + "scroll sideways for more";
+  }
+  function fix() {
+    document.querySelectorAll("ul, ol, div").forEach(function (el) {
+      var ox = getComputedStyle(el).overflowX;
+      if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 4 && !el.hasAttribute("tabindex") && !el.querySelector("a, button, input, [tabindex]")) {
+        el.tabIndex = 0; if (el.tagName !== "UL" && el.tagName !== "OL") el.setAttribute("role", "region");
+        if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", label(el));
+      }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fix); else fix();
+  window.addEventListener("resize", function () { clearTimeout(fix._t); fix._t = setTimeout(fix, 300); });
+})();
