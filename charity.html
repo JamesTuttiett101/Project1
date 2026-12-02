@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sensora | James Tuttiett</title>
-    <meta name="description" content="The first Sensora took over HERE at Outernet in May 2026 with Michelin chefs and BICEP live. Sensora 2.0 is in the works. Register your interest.">
+    <meta name="description" content="SENSORA returns on Tuesday 8 June 2027 at HERE at Outernet, London, with Fatboy Slim and seven guest chefs. Your summer memories remixed, in aid of The Brain Tumour Charity.">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Sensora 2.0 is coming | In aid of The Brain Tumour Charity">
-    <meta property="og:description" content="The first Sensora took over HERE at Outernet in May 2026 with Michelin chefs and BICEP live. Sensora 2.0 is in the works. Register your interest.">
+    <meta property="og:title" content="SENSORA 2027 with Fatboy Slim | In aid of The Brain Tumour Charity">
+    <meta property="og:description" content="SENSORA returns on Tuesday 8 June 2027 at HERE at Outernet, London, with Fatboy Slim and seven guest chefs. Your summer memories remixed, in aid of The Brain Tumour Charity.">
     <meta property="og:url" content="https://jamestuttiett101.github.io/Project1/charity.html">
     <meta property="og:image" content="https://jamestuttiett101.github.io/Project1/sensora-film-poster.jpg">
     <meta property="og:site_name" content="James Tuttiett">
@@ -645,7 +645,8 @@
     <link rel="stylesheet" href="assets/site-polish.css">
     <style id="sensora-motion">
         /* SENSORA brand motion, matching the SENSORA impact page */
-        :root { --sx-summer: linear-gradient(90deg, #FFD23F, #FF7A1A, #FF3D7F, #FF2BD6, #FF6FA8, #FF7A1A, #FFD23F); }
+        :root { --sx-summer: linear-gradient(90deg, #16E0E4, #FFF444, #FF1F3D, #2236D8, #FF1F3D, #FFF444, #16E0E4); --accent-coral: #E8112F; --accent-fuchsia: #2236D8; --accent-gold: #FFF444; --accent-plum: #2236D8; }
+        [data-theme="dark"] { --accent-coral: #FF1F3D; --accent-fuchsia: #16E0E4; }
         @keyframes sx-flow { to { background-position: 300% 50%; } }
         @keyframes sx-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
         @keyframes sx-spin { to { transform: rotate(360deg); } }
@@ -658,6 +659,30 @@
         .sx-g2 { width: 60%; aspect-ratio: 1; right: -15%; top: 30%; background: radial-gradient(closest-side, rgba(255, 122, 26, .2), transparent); animation-delay: -7s; }
         .hero-copy .gradient-text, .stat-value { background-image: var(--sx-summer) !important; background-size: 300% 100% !important; animation: sx-flow 10s linear infinite; }
         .section-card::after, .cta-card::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--sx-summer); background-size: 300% 100%; animation: sx-flow 12s linear infinite; pointer-events: none; }
+
+        /* SENSORA 2027 deck look: black panel, grainy spectral light, Fatboy Slim yellow */
+        body { background: radial-gradient(circle at 12% 18%, rgba(22, 224, 228, 0.14), transparent 26%), radial-gradient(circle at 82% 20%, rgba(255, 31, 61, 0.12), transparent 24%), radial-gradient(circle at 50% 86%, rgba(255, 244, 68, 0.12), transparent 26%), linear-gradient(180deg, var(--bg-color) 0%, var(--bg-secondary) 100%); }
+        :root:not([data-theme="dark"]) { --bg-secondary: #efeee9; }
+        .hero-copy, [data-theme="dark"] .hero-copy { background: linear-gradient(180deg, rgba(5, 5, 6, .15) 0%, rgba(5, 5, 6, .78) 58%, #050506 100%), url(assets/sensora/sensora-2027-gradient.webp) center / cover no-repeat, #050506; color: #fff; border-color: rgba(255, 255, 255, .1); }
+        .hero-copy h1 { color: #fff; }
+        .hero-copy .hero-tagline { color: #e9e9ee; }
+        .hero-copy .event-label { color: #FFF444; border-color: rgba(255, 244, 68, .45); background: rgba(0, 0, 0, .35); }
+        .hero-copy .line-item { color: #fff; border-color: rgba(255, 255, 255, .14); }
+        .hero-copy .line-pill { background: #FFF444; color: #000; border-color: #FFF444; }
+        .hero-copy .gradient-text { background-image: linear-gradient(100deg, #FFF444 0%, #FFF444 42%, #FFFFFF 50%, #FFF444 58%, #FFF444 100%) !important; }
+        .sx-wordmark { background: linear-gradient(100deg, #FFF444 0%, #FFF444 42%, #FFFFFF 50%, #FFF444 58%, #FFF444 100%) !important; background-size: 300% 100% !important; }
+        .sx-symbol { background: #fff !important; opacity: .1; }
+        .sx-g1 { background: radial-gradient(closest-side, rgba(22, 224, 228, .3), transparent); }
+        .sx-g2 { background: radial-gradient(closest-side, rgba(255, 31, 61, .28), transparent); }
+        .stat-value { background-image: linear-gradient(90deg, #E8112F, #2236D8, #0FB8BC, #E8112F) !important; }
+        [data-theme="dark"] .stat-value { background-image: linear-gradient(90deg, #FFF444, #FF1F3D, #16E0E4, #FFF444) !important; }
+        .hero-copy .secondary-button { color: #fff; border-color: rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .35); }
+        .hero-copy .detail-card { background: rgba(0, 0, 0, .45); border-color: rgba(255, 255, 255, .12); color: #fff; }
+        .hero-copy .detail-label { color: #FFF444; }
+        .hero-visual, [data-theme="dark"] .hero-visual { background: radial-gradient(80% 60% at 100% 0%, rgba(22, 224, 228, .28), transparent 70%), radial-gradient(70% 55% at 0% 100%, rgba(255, 31, 61, .26), transparent 70%), #050506; color: #fff; border-color: rgba(255, 255, 255, .1); }
+        .hero-visual .invite-chip { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); color: #d9d9e0; }
+        .hero-visual .invite-chip strong { color: #FFF444 !important; }
+        .hero-visual p { color: #d9d9e0; }
         @media (max-width: 780px) { .sx-symbol { right: -35%; top: -4%; width: 95%; } .sx-wordmark { width: min(100%, 300px); } }
         @media (prefers-reduced-motion: reduce) {
             .sx-wordmark, .sx-symbol, .sx-glow, .hero-copy .gradient-text, .stat-value, .section-card::after, .cta-card::after { animation: none !important; }
@@ -689,13 +714,13 @@
                     <span class="sx-glow sx-g2" aria-hidden="true"></span>
                     <div>
                         <span class="sx-wordmark" role="img" aria-label="SENSORA"></span>
-                        <div class="event-label">In aid of The Brain Tumour Charity | Sensora 2.0 coming soon</div>
+                        <div class="event-label">In aid of The Brain Tumour Charity | Tuesday 8 June 2027</div>
                         <h1>Sensora <span class="gradient-text">2.0</span> is coming.</h1>
-                        <p class="hero-tagline">The first Sensora took over HERE at Outernet in May 2026: six Michelin courses, BICEP live, and an evening that did not feel like a charity dinner. The second one is in the works. Details follow soon. Register your interest and you hear first.</p>
+                        <p class="hero-tagline">The first Sensora took over HERE at Outernet in May 2026: six Michelin courses, BICEP live, and an evening that did not feel like a charity dinner. SENSORA 2027 returns to HERE at Outernet on Tuesday 8 June: your summer memories remixed, with Mark Tuttiett and seven guest chefs in the kitchen and Fatboy Slim on the music. Register your interest and you hear first when tickets open.</p>
 
                         <div class="line-list">
-                            <div class="line-item"><span class="line-pill">Headliner</span> Booked. Announced soon.</div>
-                            <div class="line-item"><span class="line-pill">Food</span> Michelin-level again.</div>
+                            <div class="line-item"><span class="line-pill">Music</span> Fatboy Slim, one night only.</div>
+                            <div class="line-item"><span class="line-pill">Food</span> Mark Tuttiett and seven guest chefs.</div>
                             <div class="line-item"><span class="line-pill">Zero</span> Small talk about golf.</div>
                         </div>
                     </div>
@@ -709,7 +734,7 @@
                         <div class="hero-notes">
                             <div class="detail-card">
                                 <span class="detail-label">When</span>
-                                <strong>Date and venue announced soon</strong>
+                                <strong>Tuesday 8 June 2027, HERE at Outernet</strong>
                             </div>
                             <div class="detail-card">
                                 <span class="detail-label">Format</span>
@@ -737,7 +762,7 @@
                         </div>
                         <div class="invite-chip">
                             <strong>Music</strong>
-                            A headline live act after dinner. Sensora 1.0 had BICEP.
+                            Fatboy Slim curates the music and closes the night with a DJ set. Sensora 1.0 had BICEP.
                         </div>
                         <div class="invite-chip">
                             <strong>Cause</strong>
@@ -812,7 +837,7 @@
             <div class="cta-card">
                 <span class="section-label">Join In</span>
                 <h2>Be part of Sensora 2.0.</h2>
-                <p>Tickets are not on sale yet. Register your interest and you will hear first when the date, venue and line-up are announced. If you would rather give now, The Brain Tumour Charity takes donations directly.</p>
+                <p>Tuesday 8 June 2027, HERE at Outernet, London. Tickets are not on sale yet. Register your interest and you will hear first when they are. If you would rather give now, The Brain Tumour Charity takes donations directly.</p>
                 <div class="cta-actions">
                     <a href="mailto:jamesdtuttiett@gmail.com?subject=Sensora%202.0%20-%20register%20my%20interest" class="primary-button ticket-button">Register Interest</a>
                     <a href="https://www.thebraintumourcharity.org/" target="_blank" rel="noopener noreferrer" class="secondary-button">Donate Now</a>
