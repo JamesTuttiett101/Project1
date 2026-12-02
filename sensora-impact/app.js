@@ -21,7 +21,6 @@
     return (+p[2]) + " " + m + " " + p[0];
   }
   /* Banner, money, footer */
-  $("approval-text").textContent = D.meta.approvalBanner;
   $("money").textContent = D.moneyRaised.display;
   $("money-cap").textContent = D.moneyRaised.caption;
   var up = $("updated"); up.textContent = fmtDate(D.meta.lastUpdated); up.setAttribute("datetime", D.meta.lastUpdated);
