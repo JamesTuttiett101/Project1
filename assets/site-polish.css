@@ -48,3 +48,22 @@ html.motion .v2-role.lit::before { background: var(--accent-neon-pink); box-shad
 @media (prefers-reduced-motion: reduce) {
     .logo, .gradient-text { animation: none !important; }
 }
+
+/* ===== Accessible accents on the light theme =====
+   The bright brand colours stay for gradients, buttons and dark mode.
+   Text set in those colours on a light background uses a deeper tone of the same hue. */
+html:not([data-theme="dark"]) .read-more,
+html:not([data-theme="dark"]) .modal-content h3,
+html:not([data-theme="dark"]) .modal-content p a,
+html:not([data-theme="dark"]) .fw-sec h3,
+html:not([data-theme="dark"]) [style*="color: #33e6ff"] { color: #0B7285 !important; }
+html:not([data-theme="dark"]) [style*="color: #ff4fd8"] { color: #A3147E !important; }
+html:not([data-theme="dark"]) [style*="color: #7a5cff"] { color: #5B3FE0 !important; }
+html:not([data-theme="dark"]) [style*="color: #ff8a3d"],
+html:not([data-theme="dark"]) [style*="color: #f8ca80"],
+html:not([data-theme="dark"]) [style*="color: #ff7061"] { color: #A8430A !important; }
+
+/* ===== SENSORA in the main navigation: the 2027 brand, black and Fatboy Slim yellow ===== */
+.nav-links a.charity-nav-link { background: #050506 !important; color: #FFF444 !important; border: 1px solid #050506 !important; }
+.nav-links a.charity-nav-link:hover, .nav-links a.charity-nav-link:focus-visible { background: #FFF444 !important; color: #050506 !important; border-color: #FFF444 !important; }
+[data-theme="dark"] .nav-links a.charity-nav-link { border-color: rgba(255, 244, 68, .5) !important; }
