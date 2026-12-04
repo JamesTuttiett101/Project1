@@ -64,7 +64,7 @@ section{padding:72px 0}
 @keyframes drift{to{transform:translate3d(6%,4%,0) scale(1.12)}}
 .hero-in{position:relative}
 .logo-wrap{margin:0;width:min(100%,640px)}
-.gradlogo.big{position:relative;z-index:60;width:100%;aspect-ratio:1496/236;transform-origin:0 0;filter:drop-shadow(0 0 28px rgba(255,31,61,.35));animation:flow 9s linear infinite,wipe 1.3s cubic-bezier(.65,0,.2,1) .15s both}
+.gradlogo.big{position:relative;z-index:60;width:100%;aspect-ratio:2048/322;transform-origin:0 0;filter:drop-shadow(0 0 28px rgba(255,31,61,.35));animation:flow 9s linear infinite,wipe 1.3s cubic-bezier(.65,0,.2,1) .15s both}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .hero-in>.tag,.hero-in>.money,.hero-in>.money-cap,.hero-in>.cue{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
 .hero-in>.tag{animation-delay:.9s}.hero-in>.money{animation-delay:1.05s}.hero-in>.money-cap{animation-delay:1.2s}.hero-in>.cue{animation-delay:1.4s}
