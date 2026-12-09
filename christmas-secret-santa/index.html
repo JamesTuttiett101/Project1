@@ -9,65 +9,90 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: end-of-year office party game show, loud and friendly
-   IDEA: a Wheel of Fortune prize wheel on a Christmas stage
-   PICTURE: the wheel itself, Caribbean beach wedges against Whitby abbey wedges
-   COLOUR and TYPE: festive red stage, gold bulbs, Caribbean turquoise vs Whitby slate; Shrikhand + Outfit
-   LAYOUT: title, wheel beside live result and scoreboard, rule card band below */
-:root{color-scheme:light dark;--bg:light-dark(#b0102b,#4a0812);--ink:#fff;--gold:#ffc93c;--sea:#1fb5b0;--slate:#51606b;--card:light-dark(#ffffff,#1c0b0f);--cink:light-dark(#2a0a10,#f6e9ea);--muted:light-dark(#6e4a50,#c9aeb2)}
+/* VOICE: office Christmas party game show, loud, warm and friendly
+   IDEA: a Wheel of Fortune prize wheel on a Christmas stage, hung with fairy lights
+   PICTURE: the photo wheel with a gold bauble hub, snow falling over a red stage
+   COLOUR and TYPE: Christmas red stage, pine green, gold; Caribbean turquoise vs Whitby slate; Shrikhand + Outfit
+   LAYOUT: lights and title, wheel beside live result and scoreboard, pine-green rule card band */
+:root{color-scheme:light dark;--bg:light-dark(#a50f27,#3f0711);--pine:light-dark(#0e4a30,#072a1b);--ink:#fff;--gold:#ffc93c;--sea:#1fb5b0;--slate:#51606b;--card:light-dark(#ffffff,#1c0b0f);--cink:light-dark(#2a0a10,#f6e9ea);--muted:light-dark(#6e4a50,#c9aeb2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+html{overflow-x:clip}
+body{margin:0;background:var(--bg) radial-gradient(ellipse at 50% 0,rgba(255,201,60,.16),transparent 60%) no-repeat;color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{position:relative;z-index:1;padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
 button,input{font:inherit}
-button{min-height:44px;border-radius:999px;border:0;padding:0 20px;font-weight:600;cursor:pointer}
-button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+button{touch-action:manipulation;min-height:44px;border-radius:999px;border:0;padding:0 20px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 
 <style>
-.top{padding-bottom:0}
-.top h1{font-size:clamp(32px,6vw,52px);color:var(--gold);text-shadow:0 3px 0 #5e0816}
-.top p{margin:8px 0 0;max-width:62ch;opacity:.92}
+.lights{position:relative;z-index:1;display:block;width:100%;height:46px}
+.top{padding-top:4px;padding-bottom:0}
+.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 32px;flex-wrap:wrap}
+.kicker{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--gold);margin:0 0 4px}
+.top h1{font-size:clamp(32px,6vw,52px);color:#fff;text-shadow:0 3px 0 #5e0816}
+.top p.intro{margin:0;max-width:44ch;opacity:.92}
 </style>
+<svg class="lights" viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <path d="M0 6Q75 40 150 6T300 6T450 6T600 6T750 6T900 6T1050 6T1200 6" fill="none" stroke="#1d2b20" stroke-width="2"/>
+  <g id="bulbset"></g>
+</svg>
 <header class="band top"><div class="wrap">
-  <h1>That's the way the mop flops</h1>
-  <p>Caribbean beaches versus Whitby. Two players, one wheel, first to three spins takes the match. Pick your side, hit spin, do what the wheel says.</p>
+  <div>
+    <p class="kicker"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 12C8 2 1 4 2 9c3-1 5 1 4 4 3-2 6 0 7-1zM13 12c5-10 12-8 11-3-3-1-5 1-4 4-3-2-6 0-7-1z" fill="#2e9e4f"/><circle cx="11" cy="15" r="3" fill="#e5223e"/><circle cx="15.5" cy="16" r="3" fill="#e5223e"/><circle cx="13" cy="11.5" r="3" fill="#e5223e"/></svg>Christmas Secret Santa</p>
+    <h1>That's the way the mop flops</h1>
+  </div>
+  <p class="intro">Caribbean beaches versus Whitby. Two players, one wheel, first to three spins takes the match. Tap the face in the middle to spin.</p>
 </div></header>
 
 <style>
-.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:center}
-.wheelbox{position:relative;width:min(100%,600px);aspect-ratio:1;margin:0 auto}
+main.band{padding-top:clamp(20px,2.5vw,36px)}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start}
+.wheelbox{position:relative;width:min(100%,600px,max(300px,calc(100svh - 285px)));aspect-ratio:1;margin:0 auto}
 #wheel{width:100%;height:100%;display:block;transition:transform 5s cubic-bezier(.12,.72,.12,1);filter:drop-shadow(0 14px 24px rgba(40,0,8,.45))}
 .pointer{position:absolute;left:50%;top:-14px;width:44px;transform:translateX(-50%);z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
-.hub{position:absolute;left:50%;top:50%;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a6,var(--gold) 55%,#c98d00);color:#5e0816;font-family:Shrikhand,Georgia,serif;font-size:clamp(16px,3.4vw,24px);padding:0;box-shadow:0 0 0 5px #5e0816,0 6px 14px rgba(0,0,0,.35)}
-.hub:disabled{cursor:wait;filter:saturate(.6)}
+.hub{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;padding:0;background:url(img/hub.jpg) center 30%/cover,radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,#b87a00);color:#fff;border:4px solid var(--gold);font-family:Shrikhand,Georgia,serif;font-size:clamp(16px,3.4vw,24px);box-shadow:0 0 0 5px #5e0816,0 8px 16px rgba(0,0,0,.4);overflow:visible;transition:transform .15s}
+.hub::before{content:"";position:absolute;left:50%;top:-11%;width:22%;height:13%;transform:translateX(-50%);background:linear-gradient(#e8e8e8,#9a9a9a);border-radius:4px 4px 2px 2px;box-shadow:0 0 0 3px #5e0816}
+.hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.05)}
+.hub:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.hub:disabled{cursor:wait}
+.hub .hs{position:absolute;left:50%;bottom:-14%;transform:translateX(-50%);background:#b0102b;color:#fff;border:2px solid var(--gold);border-radius:999px;padding:1px 12px 3px;font-size:clamp(13px,2.4vw,18px);line-height:1.3;white-space:nowrap;box-shadow:0 3px 6px rgba(0,0,0,.35)}
 .lab{font:800 28px Outfit,system-ui,sans-serif;dominant-baseline:middle;fill:#fff;stroke:rgba(0,0,0,.6);stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.hint{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,100%);font-size:14px;opacity:.9;white-space:nowrap}
 .side{display:grid;gap:16px}
-.result{background:var(--card);color:var(--cink);border-radius:20px;overflow:hidden;padding:22px 24px;box-shadow:0 10px 30px rgba(40,0,8,.3);border-top:10px solid var(--gold)}
-.result.s,.result.w{border-top:0}
-.tag{display:inline-block;font-weight:600;font-size:14px;padding:2px 12px;border-radius:999px;background:var(--gold);color:#5e0816}
+.result{position:relative;background:var(--card);color:var(--cink);border-radius:20px;overflow:hidden;padding:22px 24px;box-shadow:0 10px 30px rgba(40,0,8,.3);border-bottom:8px solid var(--gold)}
+.result #rimg{display:block;width:calc(100% + 48px);margin:-22px -24px 16px;aspect-ratio:2/1;object-fit:cover}
+#rimg[hidden],.again[hidden]{display:none!important}
+.tag{display:inline-block;font-weight:600;font-size:14px;padding:2px 12px;border-radius:999px;background:var(--pine);color:#fff}
 .result.s .tag{background:var(--sea);color:#04302f}.result.w .tag{background:var(--slate);color:#fff}
-.result #rimg{display:block;width:calc(100% + 48px);margin:-22px -24px 16px;aspect-ratio:16/9;object-fit:cover}
 .result h2{font-size:clamp(30px,4vw,40px);margin:10px 0 6px}
 .result p{margin:0;font-size:17px}
 .flop{margin-top:14px!important;font-family:Shrikhand,Georgia,serif;font-size:18px!important;color:#b0102b}
 :root[data-theme=dark] .flop{color:var(--gold)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .flop{color:var(--gold)}}
+.again{display:none;margin-top:16px;background:#b0102b;color:#fff;width:100%}
+#res{scroll-margin-top:12px}
 .score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.pl{background:rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;border:2px solid transparent}
+.pl{background:var(--pine);border-radius:16px;padding:12px 14px;border:2px solid transparent;transition:border-color .3s}
 .pl.lead{border-color:var(--gold)}
 .pl input{width:100%;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.4);color:#fff;font-size:16px;font-weight:600;padding:4px 0}
 .pl .sd{font-size:14px;opacity:.85;margin-top:6px}
-.pl .pts{font-family:Shrikhand,Georgia,serif;font-size:40px;line-height:1;color:var(--gold);text-align:right}
+.pl .row{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.pips{display:flex;gap:5px;padding-bottom:6px}
+.pips i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold)}
+.pips i.on{background:var(--gold)}
+.pl .pts{font-family:Shrikhand,Georgia,serif;font-size:40px;line-height:1;color:var(--gold)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px}
 .ctl button{background:#fff;color:#5e0816}
 .ctl .ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
-@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.result #rimg{aspect-ratio:auto;height:clamp(130px,28vw,210px)}.again{display:block}.side{max-width:640px;width:100%;margin:12px auto 0}}
 </style>
 <main class="band"><div class="wrap stage">
   <div class="wheelbox">
@@ -75,13 +100,12 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
     <svg id="wheel" viewBox="-320 -320 640 640" role="img" aria-label="Spinning wheel with two Caribbean beach segments and two Whitby segments">
       <defs>
         <clipPath id="wedge"><path d="M0 0L-212.1 -212.1A300 300 0 0 1 212.1 -212.1Z"/></clipPath>
-        <linearGradient id="shade" x1="0" y1="-190" x2="0" y2="-60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
       </defs>
       <circle r="318" fill="#5e0816"/>
       <g id="segs"></g>
-      <g id="bulbs" fill="#ffc93c"></g>
+      <g id="bulbs"></g>
     </svg>
-    <button class="hub" id="spin" aria-label="Spin the wheel">Spin</button>
+    <button class="hub" id="spin" aria-label="Spin the wheel"><span class="hs" id="hubtxt">Spin</span></button>
   </div>
 
   <div class="side">
@@ -89,48 +113,69 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
       <img id="rimg" alt="" hidden>
       <span class="tag" id="rtag">Ready</span>
       <h2 id="rname">Call your sides</h2>
-      <p id="rtext">Player 1 is Team Caribbean, Player 2 is Team Whitby. Change the names, swap sides if you like, then spin. Whoever's resort it lands on wins the spin.</p>
+      <p id="rtext">Player 1 is Team Caribbean, Player 2 is Team Whitby. Put your names in below, swap sides if you like, then tap the face in the middle. Whoever's side the wheel lands on wins the spin.</p>
       <p class="flop" id="rflop" hidden>That's the way the mop flops.</p>
+      <button class="again" id="again" hidden>Spin again</button>
     </div>
     <div class="score">
-      <div class="pl" id="p0"><input id="n0" value="Player 1" aria-label="Player 1 name"><div class="sd" id="s0">Team Caribbean</div><div class="pts" id="c0">0</div></div>
-      <div class="pl" id="p1"><input id="n1" value="Player 2" aria-label="Player 2 name"><div class="sd" id="s1">Team Whitby</div><div class="pts" id="c1">0</div></div>
+      <div class="pl" id="p0"><input id="n0" value="Player 1" aria-label="Player 1 name"><div class="sd" id="s0">Team Caribbean</div><div class="row"><div class="pips" id="d0"><i></i><i></i><i></i></div><div class="pts" id="c0">0</div></div></div>
+      <div class="pl" id="p1"><input id="n1" value="Player 2" aria-label="Player 2 name"><div class="sd" id="s1">Team Whitby</div><div class="row"><div class="pips" id="d1"><i></i><i></i><i></i></div><div class="pts" id="c1">0</div></div></div>
     </div>
     <div class="ctl"><button id="swap" class="ghost">Swap sides</button><button id="reset">New match</button></div>
   </div>
 </div></main>
 
 <style>
-.rules{background:var(--card);color:var(--cink)}
-.rules h2{font-size:clamp(28px,4vw,40px);color:#b0102b}
-:root[data-theme=dark] .rules h2{color:var(--gold)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rules h2{color:var(--gold)}}
+.rules{background:var(--pine);color:#fff}
+.rules h2{font-size:clamp(28px,4vw,40px);color:var(--gold)}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 28px;margin:14px 0 28px;padding:0;list-style:none;counter-reset:n}
 .how li{padding-left:40px;position:relative}
 .how li::before{counter-increment:n;content:counter(n);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#5e0816;font-weight:800;display:grid;place-items:center;font-size:15px}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
-.cols h3{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:10px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cols>div{background:rgba(255,255,255,.08);border-radius:16px;padding:16px 18px}
+.cols h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
 .cols h3::before{content:"";width:18px;height:18px;border-radius:5px;background:var(--sea)}
 .cols .w h3::before{background:var(--slate)}
 .cols dl{margin:0}
 .cols dt{font-weight:800;margin-top:12px}
-.cols dd{margin:2px 0 0;color:var(--muted)}
-.credits{margin-top:28px;font-size:13px;color:var(--muted)}.credits a{color:inherit}
-.house{margin-top:28px;padding-top:18px;border-top:2px solid color-mix(in srgb,var(--cink) 15%,transparent);font-size:15px;color:var(--muted)}
+.cols dd{margin:2px 0 0;opacity:.85}
+.credits{margin-top:28px;font-size:13px;opacity:.75}.credits a{color:inherit}
+.house{margin-top:16px;padding-top:16px;border-top:2px solid rgba(255,255,255,.15);font-size:15px;opacity:.85}
 @media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band rules"><div class="wrap">
   <h2>The rule card</h2>
   <ol class="how">
     <li>Toss a coin: winner chooses Team Caribbean or Team Whitby.</li>
-    <li>Spin. If it lands on your resort, you win the spin and the point.</li>
-    <li>Whatever the wedge says happens straight away, then the next spin.</li>
+    <li>Tap the face in the middle. If the wheel lands on your side, you win the spin and the point.</li>
+    <li>Whatever the wedge says happens straight away, then spin again.</li>
     <li>First to three points wins. The loser has to guess their Secret Santa out loud.</li>
   </ol>
   <div class="cols" id="cols"></div>
   <p class="credits">Photos from Wikimedia Commons, cropped: <a href="https://commons.wikimedia.org/wiki/File:Mangrove_tree_(Conocarpus_erectus)_at_Eagle_Beach,_Aruba_2019.jpg">Eagle Beach, Aruba</a> by SIryn (CC BY-SA 4.0); <a href="https://commons.wikimedia.org/wiki/File:Stunning_Scene_At_Harbour_Island_Eleuthera_Bahamas_Imran_(55954984).jpeg">Harbour Island, Bahamas</a> by Imran Anwar (CC BY 3.0); <a href="https://commons.wikimedia.org/wiki/File:Whitby_-_199_steps_(2978729265).jpg">Whitby, 199 steps</a> by Paul Stephenson (CC BY 2.0); <a href="https://commons.wikimedia.org/wiki/File:Whitby_Abbey_ruins,_Yorkshire.jpg">Whitby Abbey ruins</a> by Juliet220 (CC BY-SA 3.0).</p>
   <p class="house">House rules: sips, not shots. Anyone on soft drinks plays by exactly the same rules. A glass of water between matches, and nobody drives home.</p>
 </div></section>
+
+<style>
+.win{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(20,0,6,.7);backdrop-filter:blur(4px)}
+.win[hidden]{display:none}
+.win .box{width:min(100%,460px);background:var(--card);color:var(--cink);border-radius:24px;padding:30px 26px 24px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5);border:6px solid var(--gold)}
+.win .box h2{font-size:clamp(32px,7vw,44px);color:#b0102b;margin:6px 0 10px}
+:root[data-theme=dark] .win .box h2{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .win .box h2{color:var(--gold)}}
+.win .box p{margin:0 0 18px;font-size:17px}
+.win .box .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.win .box button{background:#b0102b;color:#fff}
+.win .box button.ghost{background:transparent;color:var(--cink);box-shadow:inset 0 0 0 2px currentColor}
+</style>
+<div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="wtitle">
+  <div class="box">
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="32" rx="4" fill="#b0102b"/><rect x="6" y="18" width="52" height="12" rx="3" fill="#d21f3c"/><rect x="28" y="18" width="8" height="40" fill="#ffc93c"/><path d="M32 18c-6-12-18-8-12-1 3 2 8 1 12 1zM32 18c6-12 18-8 12-1-3 2-8 1-12 1z" fill="none" stroke="#ffc93c" stroke-width="4"/></svg>
+    <h2 id="wtitle">Winner</h2>
+    <p id="wtext"></p>
+    <div class="btns"><button id="wnew">New match</button><button class="ghost" id="wclose">See the board</button></div>
+  </div>
+</div>
 
 <script>
 {
@@ -140,29 +185,37 @@ const SEG=[
  {r:'s',k:'beach-b',p:'Harbour Island, Bahamas',n:'Rum Punch',t:'Caribbean picks a category, say Caribbean islands or Christmas number ones. Take turns naming one. First to stall or repeat drinks two.'},
  {r:'w',k:'dracula',p:'Whitby Abbey',n:'Dracula',t:'Whitby bites: name anyone in the room to drink. They talk like the Count until the next spin, or drink again.'}
 ];
-const N=SEG.length,STEP=360/N;
+const N=SEG.length,STEP=360/N,WIN=3;
 const RES={s:'Caribbean',w:'Whitby'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wheel=$('wheel');
+
 let lines='';
 for(let i=0;i<N;i++)lines+=`<line x1="0" y1="0" x2="0" y2="-300" transform="rotate(${i*STEP+STEP/2})" stroke="#fff" stroke-width="6"/>`;
 $('segs').innerHTML=SEG.map((s,i)=>`<g transform="rotate(${i*STEP})"><g clip-path="url(#wedge)"><rect x="-215" y="-305" width="430" height="305" fill="#222"/><image href="img/${s.k}.jpg" x="-215" y="-305" width="430" height="305" preserveAspectRatio="xMidYMid slice"/><path d="M-212.1 -212.1A300 300 0 0 1 212.1 -212.1L199.4 -199.4A282 282 0 0 0 -199.4 -199.4Z" fill="${s.r==='s'?'#1fb5b0':'#51606b'}"/></g><text class="lab" x="0" y="-232" text-anchor="middle">${esc(s.n)}</text></g>`).join('')+lines+'<circle r="300" fill="none" stroke="#ffc93c" stroke-width="5"/>';
-let b='';for(let i=0;i<40;i++){const a=i*9*Math.PI/180;b+=`<circle cx="${(309*Math.sin(a)).toFixed(1)}" cy="${(-309*Math.cos(a)).toFixed(1)}" r="4.5"/>`}
+const BC=['#ff4d5e','#ffc93c','#3fd07a','#7fd3ff'];
+let b='';for(let i=0;i<40;i++){const a=i*9*Math.PI/180;b+=`<circle cx="${(309*Math.sin(a)).toFixed(1)}" cy="${(-309*Math.cos(a)).toFixed(1)}" r="5" fill="${BC[i%4]}"/>`}
 $('bulbs').innerHTML=b;
+let fl='';for(let i=0;i<24;i++){const x=25+i*50,y=6+34*Math.abs(Math.sin((x/150)*Math.PI/1))*1;fl+=`<g transform="translate(${x} ${(6+28*Math.sin(((x%150)/150)*Math.PI)).toFixed(1)})"><rect x="-3" y="0" width="6" height="5" fill="#2b2b2b"/><ellipse cx="0" cy="11" rx="5" ry="8" fill="${BC[i%4]}"/><ellipse cx="0" cy="11" rx="9" ry="12" fill="${BC[i%4]}" opacity=".25"/></g>`}
+$('bulbset').innerHTML=fl;
 
-const cols=['s','w'].map(r=>`<div class="${r}"><h3>${RES[r]} wedges</h3><dl>${SEG.filter(s=>s.r===r).map(s=>`<dt>${esc(s.n)}</dt><dd>${esc(s.t)}</dd>`).join('')}</dl></div>`).join('');
-$('cols').innerHTML=cols;
+$('cols').innerHTML=['s','w'].map(r=>`<div class="${r}"><h3>${RES[r]} wedges</h3><dl>${SEG.filter(s=>s.r===r).map(s=>`<dt>${esc(s.n)}</dt><dd>${esc(s.t)}</dd>`).join('')}</dl></div>`).join('');
 
 const side=['s','w'],pts=[0,0];
 let rot=0,busy=false,over=false;
 const nm=i=>$('n'+i).value.trim()||('Player '+(i+1));
 function paint(){
-  for(let i=0;i<2;i++){$('s'+i).textContent='Team '+RES[side[i]];$('c'+i).textContent=pts[i];$('p'+i).classList.toggle('lead',pts[i]>pts[1-i])}
+  for(let i=0;i<2;i++){
+    $('s'+i).textContent='Team '+RES[side[i]];$('c'+i).textContent=pts[i];
+    $('p'+i).classList.toggle('lead',pts[i]>pts[1-i]);
+    $('d'+i).innerHTML=Array.from({length:WIN},(_,j)=>`<i class="${j<pts[i]?'on':''}"></i>`).join('');
+  }
 }
 function show(tag,cls,name,text,flop,k){
-  const im=$('rimg');if(k){im.src='img/'+k+'.jpg';im.alt=name;im.hidden=false}else{im.hidden=true}
   const r=$('res');r.className='result '+(cls||'');
+  const im=$('rimg');if(k){im.src='img/'+k+'.jpg';im.alt=name;im.hidden=false}else{im.hidden=true}
   $('rtag').textContent=tag;$('rname').textContent=name;$('rtext').textContent=text;$('rflop').hidden=!flop;
 }
 function land(){
@@ -171,32 +224,55 @@ function land(){
   const s=SEG[idx];
   const w=side[0]===s.r?0:1;
   pts[w]++;
-  busy=false;$('spin').disabled=false;
-  if(pts[w]>=3){
+  busy=false;$('spin').disabled=false;$('hubtxt').textContent='Spin';
+  if(pts[w]>=WIN){
     over=true;$('spin').disabled=true;
-    show(s.p+' · match point',s.r,s.n,s.t+' And that is the match: '+nm(w)+' wins three spins. '+nm(1-w)+', guess your Secret Santa out loud.',true,s.k);
+    show(s.p+' · match point',s.r,s.n,s.t,true,s.k);
+    $('wtitle').textContent=nm(w)+' wins!';
+    $('wtext').textContent='Three spins to Team '+RES[side[w]]+'. '+nm(1-w)+', do the last forfeit, then guess your Secret Santa out loud.';
+    setTimeout(()=>{$('win').hidden=false;$('wnew').focus()},still()?0:900);
   }else{
     show(s.p+' · point to '+nm(w),s.r,s.n,s.t,true,s.k);
   }
   paint();
+  if(matchMedia('(max-width: 820px)').matches){$('again').hidden=over;$('res').scrollIntoView({behavior:still()?'auto':'smooth',block:'start'})}
 }
 function spin(){
   if(busy||over)return;
-  busy=true;$('spin').disabled=true;
+  busy=true;$('spin').disabled=true;$('hubtxt').textContent='…';
   const i=Math.floor(Math.random()*N),j=(Math.random()-.5)*STEP*.75;
   const target=((360-i*STEP+j)%360+360)%360,cur=((rot%360)+360)%360;
   rot+=360*6+((target-cur+360)%360);
   wheel.style.transform=`rotate(${rot}deg)`;
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(land,still?60:5100);
+  setTimeout(land,still()?60:5100);
+}
+function reset(){
+  if(busy)return;pts[0]=pts[1]=0;over=false;$('spin').disabled=false;$('again').hidden=true;$('win').hidden=true;
+  show('Ready','','Call your sides','New match. Whoever’s side the wheel lands on wins the spin. First to three.',false);paint();
 }
 $('spin').addEventListener('click',spin);
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();spin()}});
+$('again').addEventListener('click',()=>{$('again').hidden=true;document.querySelector('.wheelbox').scrollIntoView({behavior:still()?'auto':'smooth',block:'center'});setTimeout(spin,350)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('win').hidden){$('win').hidden=true;return}
+  if((e.code==='Space'||e.code==='Enter')&&e.target===document.body){e.preventDefault();spin()}
+});
 $('swap').addEventListener('click',()=>{if(busy)return;side.reverse();paint()});
-$('reset').addEventListener('click',()=>{if(busy)return;pts[0]=pts[1]=0;over=false;$('spin').disabled=false;show('Ready','', 'Call your sides','New match. Whoever’s resort the wheel lands on wins the spin. First to three.',false);paint()});
+$('reset').addEventListener('click',reset);
+$('wnew').addEventListener('click',reset);
+$('wclose').addEventListener('click',()=>{$('win').hidden=true});
 for(let i=0;i<2;i++)$('n'+i).addEventListener('input',paint);
-
 paint();
+
+const cv=$('snow'),cx=cv.getContext('2d');let W=0,H=0,flakes=[],raf=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  const n=Math.round(Math.min(90,W*H/14000));flakes=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,v:.3+Math.random()*.9,s:Math.random()*6.28}))}
+function tick(){cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.85)';
+  for(const f of flakes){f.y+=f.v;f.s+=.01;f.x+=Math.sin(f.s)*.4;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+  raf=requestAnimationFrame(tick)}
+function startSnow(){cancelAnimationFrame(raf);size();if(still()){cx.clearRect(0,0,W,H);return}tick()}
+addEventListener('resize',()=>{size()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else startSnow()});
+startSnow();
 }
 </script>
 </body>
