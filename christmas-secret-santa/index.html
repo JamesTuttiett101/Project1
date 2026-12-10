@@ -382,7 +382,7 @@ const WEDGE='M0 0L-212.1 -212.1A300 300 0 0 1 212.1 -212.1Z';
 /* ---------- draw ---------- */
 let lines='';
 for(let i=0;i<N;i++)lines+=`<line x1="0" y1="0" x2="0" y2="-300" transform="rotate(${i*STEP+STEP/2})" stroke="#fff" stroke-width="6"/>`;
-$('segs').innerHTML=SEG.map((s,i)=>`<g class="seg" id="g${i}" transform="rotate(${i*STEP})"><g clip-path="url(#wedge)"><rect x="-215" y="-305" width="430" height="305" fill="#222"/><image href="img/w-${s.k}.webp" x="-215" y="-305" width="430" height="305" preserveAspectRatio="xMidYMid slice"/><path d="M-212.1 -212.1A300 300 0 0 1 212.1 -212.1L199.4 -199.4A282 282 0 0 0 -199.4 -199.4Z" fill="${s.r==='s'?'#1fb5b0':'#51606b'}"/><path class="dim" d="${WEDGE}"/></g><text class="lab" x="0" y="-232" text-anchor="middle">${esc(s.n)}</text></g>`).join('')+lines+'<circle r="300" fill="none" stroke="#ffc93c" stroke-width="5"/>';
+$('segs').innerHTML=SEG.map((s,i)=>`<g class="seg" id="g${i}" transform="rotate(${i*STEP})"><g clip-path="url(#wedge)"><rect x="-215" y="-305" width="430" height="305" fill="#222"/><image href="img/w-${s.k}.webp" x="-215" y="-305" width="430" height="305" preserveAspectRatio="xMidYMid slice"/><path d="M-212.1 -212.1A300 300 0 0 1 212.1 -212.1L199.4 -199.4A282 282 0 0 0 -199.4 -199.4Z" fill="${s.r==='s'?'#1fb5b0':'#51606b'}"/><path class="dim" d="${WEDGE}"/></g><text class="lab" x="0" y="-232" text-anchor="middle">${RES[s.r]}</text></g>`).join('')+lines+'<circle r="300" fill="none" stroke="#ffc93c" stroke-width="5"/>';
 $('glows').innerHTML=SEG.map((s,i)=>`<path class="glow" id="gl${i}" d="M0 0L-205 -205A290 290 0 0 1 205 -205Z" transform="rotate(${i*STEP})"/>`).join('');
 const BC=['#ff4d5e','#ffc93c','#3fd07a','#7fd3ff'];
 let b='';for(let i=0;i<PEGS;i++){const a=i*PEG*Math.PI/180;b+=`<circle cx="${(309*Math.sin(a)).toFixed(1)}" cy="${(-309*Math.cos(a)).toFixed(1)}" r="5.5" fill="${BC[i%4]}"/>`}
@@ -391,7 +391,7 @@ const bulbs=[...$('bulbs').children];
 let fl='';for(let i=0;i<24;i++){const x=25+i*50;fl+=`<g transform="translate(${x} ${(6+28*Math.sin(((x%150)/150)*Math.PI)).toFixed(1)})"><rect x="-3" y="0" width="6" height="5" fill="#2b2b2b"/><ellipse cx="0" cy="11" rx="5" ry="8" fill="${BC[i%4]}" style="animation-delay:${(-i*.37).toFixed(2)}s"/><ellipse cx="0" cy="11" rx="9" ry="12" fill="${BC[i%4]}" opacity=".25"/></g>`}
 $('bulbset').innerHTML=fl;$('bulbset2').innerHTML=fl;
 $('ff').innerHTML=['s','w'].map(r=>`<details><summary>${RES[r]}: all ${FACTS[r].length} facts</summary><ol>${FACTS[r].map(f=>`<li>${esc(f[1])}</li>`).join('')}</ol></details>`).join('');
-$('cols').innerHTML=['s','w'].map(r=>`<div class="${r}"><h3>${RES[r]} wedges</h3><dl>${SEG.filter(s=>s.r===r).map(s=>`<dt>${esc(s.n)}</dt><dd>${esc(s.t)}</dd>`).join('')}</dl></div>`).join('');
+$('cols').innerHTML=['s','w'].map(r=>`<div class="${r}"><h3>${RES[r]} wedges</h3><dl>${SEG.filter(s=>s.r===r).map(s=>`<dt>${esc(s.p)}</dt><dd>${esc(s.t)}</dd>`).join('')}</dl></div>`).join('');
 addEventListener('load',()=>SEG.forEach(s=>{const i=new Image();i.src='img/r-'+s.k+'.webp'}));
 
 /* ---------- sound ---------- */
@@ -485,13 +485,13 @@ function land(){
   try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   if(pts[w]>=WIN){
     over=true;$('spin').disabled=true;fanfare(true);
-    show(s.p+' · match point',s.r,s.n,s.t,true,s.k);
+    show(s.p+' · match point',s.r,RES[s.r],s.t,true,s.k);
     $('wtitle').textContent=nm(w)+' wins!';
     $('wtext').textContent='Three spins to Team '+RES[side[w]]+'. '+nm(1-w)+', do the last forfeit, then guess your Secret Santa out loud.';
     setTimeout(()=>{$('win').hidden=false;$('wnew').focus();burst('both',true)},still()?0:1100);
   }else{
     fanfare(false);
-    show(s.p+' · point to '+nm(w),s.r,s.n,s.t,true,s.k);
+    show(s.p+' · point to '+nm(w),s.r,RES[s.r],s.t,true,s.k);
   }
   paint();
   if(matchMedia('(max-width: 820px)').matches&&!document.body.classList.contains('party')){$('again').hidden=over;setTimeout(()=>$('res').scrollIntoView({behavior:still()?'auto':'smooth',block:'start'}),still()?0:700)}
