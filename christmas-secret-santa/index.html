@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas Secret Santa | That's the Way the Mop Flops</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="A Secret Santa party game: Team Caribbean v Team Whitby, with Leeds and London in the mix. Spin the wheel, first to three wins.">
+<meta name="description" content="A Secret Santa party game: Team Caribbean v Team Whitby, with Leeds and London in the mix. Spin the wheel, best of three wins.">
 <meta property="og:title" content="That's the way the mop flops">
-<meta property="og:description" content="Christmas Secret Santa: Team Caribbean v Team Whitby, with Leeds and London in the mix. Spin the wheel, first to three wins.">
+<meta property="og:description" content="Christmas Secret Santa: Team Caribbean v Team Whitby, with Leeds and London in the mix. Spin the wheel, best of three wins.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jamestuttiett.uk/christmas-secret-santa/">
 <meta property="og:image" content="https://jamestuttiett.uk/christmas-secret-santa/img/og.jpg">
@@ -66,7 +66,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <p class="kicker"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 12C8 2 1 4 2 9c3-1 5 1 4 4 3-2 6 0 7-1zM13 12c5-10 12-8 11-3-3-1-5 1-4 4-3-2-6 0-7-1z" fill="#2e9e4f"/><circle cx="11" cy="15" r="3" fill="#e5223e"/><circle cx="15.5" cy="16" r="3" fill="#e5223e"/><circle cx="13" cy="11.5" r="3" fill="#e5223e"/></svg>Christmas Secret Santa</p>
     <h1>That's the way the mop flops</h1>
   </div>
-  <p class="intro">Team Caribbean versus Team Whitby. London counts for the Caribbean, Leeds for Whitby. Two players, one wheel, first to three spins takes the match. Tap the face in the middle to spin.</p>
+  <p class="intro">Team Caribbean versus Team Whitby. London counts for the Caribbean, Leeds for Whitby. Two players, one wheel, best of three spins takes the match. Tap the face in the middle to spin.</p>
 </div></header>
 
 <style>
@@ -170,7 +170,7 @@ body.party .result #rimg{aspect-ratio:16/9}
       <div class="pl" id="p0"><input id="n0" value="Player 1" aria-label="Player 1 name"><div class="sd" id="s0">Team Caribbean</div><div class="row"><div class="pips" id="d0"></div><div class="pts" id="c0">0</div></div></div>
       <div class="pl" id="p1"><input id="n1" value="Player 2" aria-label="Player 2 name"><div class="sd" id="s1">Team Whitby</div><div class="row"><div class="pips" id="d1"></div><div class="pts" id="c1">0</div></div></div>
     </div>
-    <div class="ctl"><button id="swap" class="ghost">Swap sides</button><button id="reset">New match</button><button id="snd" class="ghost" aria-pressed="true">Sound on</button><button id="party" class="ghost" aria-pressed="false">Party mode</button><button id="bonusbtn" class="gold">Bonus round: pin the city</button></div>
+    <div class="ctl"><button id="swap" class="ghost">Swap sides</button><button id="reset">New match</button><button id="snd" class="ghost" aria-pressed="true">Sound on</button><button id="mus" class="ghost" aria-pressed="true">Music on</button><button id="party" class="ghost" aria-pressed="false">Party mode</button><button id="bonusbtn" class="gold">Bonus round: pin the city</button></div>
   </div>
 </div></main>
 
@@ -206,7 +206,7 @@ body.party .result #rimg{aspect-ratio:16/9}
     <li>Toss a coin: winner chooses Team Caribbean or Team Whitby. Team Caribbean also owns the London wedge; Team Whitby owns Leeds.</li>
     <li>Tap the face in the middle. If the wheel lands on your side, you win the spin and the point.</li>
     <li>Whatever the wedge says happens straight away, then spin again.</li>
-    <li>First to three points wins. The loser has to guess their Secret Santa out loud.</li>
+    <li>Best of three: first to two points wins. The loser has to guess their Secret Santa out loud.</li>
     <li>Bonus round: everyone pins Leeds, London and Whitby on a blank UK map. Miles out are your score, and the lowest total wins.</li>
   </ol>
   <div class="cols" id="cols"></div>
@@ -332,7 +332,7 @@ const SEG=[
  {r:'s',k:'london',pl:'london',lb:'London',p:'Tower Bridge, London',t:'Caribbean picks a category, say Tube stations or Christmas number ones. Take turns naming one. First to stall or repeat drinks two.'},
  {r:'w',k:'leeds',pl:'leeds',lb:'Leeds',p:'Elland Road, Leeds',t:'Whitby names anyone in the room to commentate on the next spin like a cup final at Elland Road. Flat delivery, and they drink two.'}
 ];
-const N=SEG.length,STEP=360/N,WIN=3,PEGS=40,PEG=360/PEGS;
+const N=SEG.length,STEP=360/N,WIN=2,PEGS=40,PEG=360/PEGS;
 const FACTS={caribbean:[
 ['','The Caribbean Sea covers about 2.75 million square kilometres, making it one of the largest seas on Earth.'],
 ['','Its deepest point, the Cayman Trough between Jamaica and the Cayman Islands, drops to about 7,686 metres.'],
@@ -493,8 +493,58 @@ function note(f,t0,dur,type,vol){const a=ac,o=a.createOscillator(),g=a.createGai
 function tickSound(){const a=audio();if(!a)return;const now=performance.now();if(now-lastTick<38)return;lastTick=now;note(2400,a.currentTime,.03,'square',.035)}
 function fanfare(big){const a=audio();if(!a)return;const t=a.currentTime+.02;const seq=big?[523.25,659.25,783.99,1046.5,783.99,1046.5]:[523.25,659.25,783.99,1046.5];seq.forEach((f,i)=>{note(f,t+i*.11,big&&i===seq.length-1?.9:.35,'triangle',.13);note(f*2,t+i*.11,.25,'sine',.03)});for(let i=0;i<6;i++)note(2637+i*120,t+.4+i*.05,.25,'sine',.025)}
 function paintSnd(){$('snd').textContent=soundOn?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',soundOn)}
-$('snd').addEventListener('click',()=>{soundOn=!soundOn;store.set('mopflops-sound',soundOn?'on':'off');paintSnd();if(soundOn)audio()});
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;store.set('mopflops-sound',soundOn?'on':'off');paintSnd();if(soundOn){audio();musStart()}else musStop()});
 paintSnd();
+
+/* ---------- gameshow music: an original loop, synthesised live ---------- */
+let musicOn=store.get('mopflops-music')!=='off';
+const MU={gain:null,timer:null,next:0,step:0,noise:null,duck:1};
+const E8=60/128/2,hz=m=>440*Math.pow(2,(m-69)/12);
+const CH=[[60,64,67],[57,60,64],[57,60,65],[55,59,62,65],[60,64,67],[56,59,62,64],[57,60,65],[60,64,67]];
+const CH7B=[55,59,62,65];
+const BASS=[36,33,41,43,36,40,41,36];
+const BP=[0,null,12,0,7,null,12,7];
+const MEL=[[[0,67,1],[1,72,1],[2,76,2],[4,74,1],[5,72,1],[6,76,2]],
+ [[0,81,2],[2,79,1],[3,76,1],[4,72,2],[6,76,2]],
+ [[0,77,1],[1,81,1],[2,84,2],[4,81,1],[5,77,1],[6,81,2]],
+ [[0,79,3],[3,77,1],[4,74,2],[6,71,2]],
+ [[0,67,1],[1,72,1],[2,76,2],[4,74,1],[5,72,1],[6,76,2]],
+ [[0,80,2],[2,83,1],[3,80,1],[4,76,2],[6,74,2]],
+ [[0,81,1],[1,84,1],[2,81,2],[4,83,1],[5,86,1],[6,83,2]],
+ [[0,84,3],[3,79,1],[4,84,2]]];
+function mv(f,t,d,type,vol,cut){const a=ac,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;let n=o;
+  if(cut){const fl=a.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);n=fl}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.setValueAtTime(vol,t+Math.max(.01,d*.6));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  n.connect(g).connect(MU.gain);o.start(t);o.stop(t+d+.03)}
+function mnoise(t,d,vol,hp){const a=ac,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=MU.noise;f.type='highpass';f.frequency.value=hp;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(MU.gain);s.start(t);s.stop(t+d+.02)}
+function mkick(t){const a=ac,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+  g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(MU.gain);o.start(t);o.stop(t+.22)}
+function mstep(s,t){
+  const bar=Math.floor(s/8)%8,k=s%8,chord=(bar===6&&k>=4)?CH7B:CH[bar],root=(bar===6&&k>=4)?43:BASS[bar];
+  if(BP[k]!==null)mv(hz(root+BP[k]),t,E8*.9,'triangle',.16);
+  if(k===3||k===7)chord.forEach(m=>mv(hz(m),t,E8*.85,'sawtooth',.05,2200));
+  MEL[bar].forEach(([st,m,l])=>{if(st===k){mv(hz(m),t,E8*l*.92,'square',.09,3200);mv(hz(m+12),t,E8*l*.6,'triangle',.04)}});
+  if(k===0||k===4)mkick(t);
+  if(k===2||k===6)mnoise(t,.14,.16,1200);
+  mnoise(t,.035,k%2?.05:.03,7000);
+  if(bar===7&&k>=5)mnoise(t+E8/2,.08,.12,1500);
+}
+function musTick(){if(!ac)return;while(MU.next<ac.currentTime+.15){mstep(MU.step,MU.next);MU.next+=E8;MU.step=(MU.step+1)%64}}
+function musStart(){
+  if(!musicOn||MU.timer||document.hidden)return;const a=audio();if(!a)return;
+  if(!MU.gain){MU.gain=a.createGain();MU.gain.connect(a.destination);const b=a.createBuffer(1,a.sampleRate*.5,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MU.noise=b}
+  MU.gain.gain.cancelScheduledValues(a.currentTime);MU.gain.gain.setValueAtTime(0,a.currentTime);MU.gain.gain.linearRampToValueAtTime(.32*MU.duck,a.currentTime+.6);
+  MU.step=0;MU.next=a.currentTime+.08;MU.timer=setInterval(musTick,25);musTick();
+}
+function musStop(){if(!MU.timer)return;clearInterval(MU.timer);MU.timer=null;if(ac&&MU.gain){const t=ac.currentTime;MU.gain.gain.cancelScheduledValues(t);MU.gain.gain.setValueAtTime(MU.gain.gain.value,t);MU.gain.gain.linearRampToValueAtTime(0,t+.3)}}
+function musDuck(on){MU.duck=on?.25:1;if(ac&&MU.gain&&MU.timer){const t=ac.currentTime;MU.gain.gain.cancelScheduledValues(t);MU.gain.gain.setValueAtTime(MU.gain.gain.value,t);MU.gain.gain.linearRampToValueAtTime(.32*MU.duck,t+.25)}}
+function paintMus(){$('mus').textContent=musicOn?'Music on':'Music off';$('mus').setAttribute('aria-pressed',musicOn)}
+$('mus').addEventListener('click',()=>{musicOn=!musicOn;store.set('mopflops-music',musicOn?'on':'off');paintMus();if(musicOn)musStart();else musStop()});
+paintMus();window.__mu=MU;
+addEventListener('pointerdown',()=>musStart(),{capture:true});
+addEventListener('keydown',()=>musStart(),{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)musStop();else musStart()});
 
 /* ---------- game state ---------- */
 const side=['s','w'],pts=[0,0];
@@ -578,7 +628,7 @@ function land(){
     over=true;$('spin').disabled=true;fanfare(true);
     show('Team '+RES[s.r]+' · match point',s.r,s.lb,s.t,true,s.k);
     $('wtitle').textContent=nm(w)+' wins!';
-    $('wtext').textContent='Three spins to Team '+RES[side[w]]+'. '+nm(1-w)+', do the last forfeit, then guess your Secret Santa out loud.';
+    $('wtext').textContent='Two spins to Team '+RES[side[w]]+'. '+nm(1-w)+', do the last forfeit, then guess your Secret Santa out loud.';
     setTimeout(()=>finale(document.querySelector('.top h1'),()=>{$('win').hidden=false;$('wnew').focus();burst('both',true)}),still()?0:1100);
   }else{
     fanfare(false);
@@ -589,7 +639,7 @@ function land(){
 }
 function reset(){
   if(busy)return;pts[0]=pts[1]=0;over=false;$('spin').disabled=false;$('again').hidden=true;$('win').hidden=true;highlight(null);
-  show('Ready','','Call your sides','New match. Whoever’s side the wheel lands on wins the spin. First to three.',false);paint();
+  show('Ready','','Call your sides','New match. Whoever’s side the wheel lands on wins the spin. Best of three.',false);paint();
 }
 
 /* ---------- confetti burst ---------- */
@@ -611,8 +661,8 @@ function sting(){const a=audio();if(!a)return;const t=a.currentTime+.02;
 function finale(from,then){
   const f=$('fin'),mq=$('mq');finTimers.forEach(clearTimeout);finTimers=[];
   finDone=then;f.hidden=false;document.body.classList.add('fino');finLights();
-  if(still()){mq.className='mq';finTimers.push(setTimeout(finClose,2600));return}
-  mq.className='mq flash';sting();
+  if(still()){mq.className='mq';musDuck(true);sting();finTimers.push(setTimeout(finClose,2600));return}
+  mq.className='mq flash';musDuck(true);sting();
   const m=mq.getBoundingClientRect(),r=from&&from.getBoundingClientRect();
   let start='translate(0,0) scale(.15)';
   if(r&&r.width&&r.bottom>0&&r.top<innerHeight){const s=Math.max(.15,r.width/m.width);
@@ -627,6 +677,7 @@ function finale(from,then){
 function finClose(){
   const f=$('fin');if(f.hidden)return;finTimers.forEach(clearTimeout);finTimers=[];
   document.querySelectorAll('.top h1').forEach(e=>e.style.visibility='');
+  musDuck(false);
   const end=()=>{f.hidden=true;document.body.classList.remove('fino');$('mq').className='mq';const t=finDone;finDone=null;t&&t()};
   if(still())end();else f.animate([{opacity:1},{opacity:0}],{duration:260}).onfinish=end;
 }
