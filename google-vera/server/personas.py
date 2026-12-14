@@ -1,0 +1,55 @@
+"""Persona images with Nano Banana 2 (Gemini 3.1 Flash Image), stored in the project's bucket.
+
+All images are illustrative and AI-generated; Google's image models add a SynthID watermark.
+"""
+from __future__ import annotations
+
+import os
+import time
+
+from google import genai
+from google.genai import types
+
+PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT")
+IMAGE_MODEL = os.environ.get("VERA_IMAGE_MODEL", "gemini-3.1-flash-image")
+
+STYLE = ("Natural editorial photograph, real person, not a stock photo smile, soft daylight, shallow depth of field, "
+         "calm muted palette with duck-egg green and mint tones in the background, shot on a 50mm lens. "
+         "No text, no logos, no brand names, no watermarks. Square crop, head and shoulders, subject looking "
+         "slightly off camera.")
+
+PERSONAS = {
+    "sarah": "Sarah, 48, a warm and experienced bank branch colleague in a small Yorkshire market-town branch, "
+             "neat navy cardigan and lanyard, standing behind a light wooden counter.",
+    "tom": "Tom, 27, a friendly branch colleague and team champion, open-collar shirt, holding a tablet, in a "
+           "bright modern bank branch.",
+    "daniel": "Daniel, 39, a wealth advisor in a quiet meeting room, open-neck shirt and blazer, notebook on the "
+              "table, approachable and thoughtful.",
+    "priya": "Priya, 31, a contact centre colleague wearing a light headset, at a tidy desk in a modern open-plan "
+             "office in Leeds, mid-conversation and smiling slightly.",
+    "helen": "Helen, 55, head of model risk at a bank, short grey hair, glasses, in a glass-walled office, "
+             "composed and attentive.",
+    "margaret": "Margaret, 71, a retired teacher in a camel coat and silk scarf, standing at a bank branch "
+                "counter with her handbag, bright and engaged.",
+    "frank": "Frank, 79, a retired engineer in a cardigan, sitting at his kitchen table with a cup of tea, his "
+             "daughter in her forties beside him with a reassuring hand on his arm. Dignified, calm, not frail.",
+    "aisha": "Aisha, 34, and Ben, 36, a couple at their kitchen table looking at a phone together, about to buy "
+             "their first home, hopeful.",
+    "jordan": "Jordan, 29, a physiotherapist in a casual jacket, looking at his phone on a city street at dusk.",
+}
+
+
+def _client():
+    return genai.Client(vertexai=True, project=PROJECT, location="global")
+
+
+def make(key: str) -> tuple[bytes, float]:
+    t = time.perf_counter()
+    r = _client().models.generate_content(
+        model=IMAGE_MODEL, contents=f"{PERSONAS[key]} {STYLE}",
+        config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
+                                           image_config=types.ImageConfig(aspect_ratio="1:1")))
+    for part in r.candidates[0].content.parts:
+        if part.inline_data and part.inline_data.data:
+            return part.inline_data.data, round(time.perf_counter() - t, 1)
+    raise RuntimeError("The model returned no image; try again.")

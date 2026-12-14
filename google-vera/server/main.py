@@ -1,0 +1,386 @@
+"""Vera Financial live demo service, for Cloud Run.
+
+One container serves the JSON API that the demo page calls (passcode on every
+call). The page itself lives at jamestuttiett.uk/google-vera/.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import time
+import uuid
+from collections import defaultdict, deque
+from functools import lru_cache
+from typing import Any
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+from pydantic import BaseModel
+
+import personas
+from vera_agent import tools as vt
+from vera_agent.agent import MODEL, advisor_copilot, app_agent, branch_assistant
+
+PASSCODE = os.environ.get("DEMO_PASSCODE", "")
+DATASET = os.environ.get("VERA_DATASET", "")
+BUCKET = os.environ.get("ASSET_BUCKET", "")
+ORIGINS = [o.strip() for o in os.environ.get(
+    "ALLOWED_ORIGINS", "https://jamestuttiett.uk,https://jamestuttiett101.github.io,http://localhost:8000").split(",")
+    if o.strip()]
+DEMO_CUSTOMERS = ("V-1001", "V-1002", "V-1003", "V-1004")
+
+app = FastAPI(title="Vera Financial live demo")
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type", "X-Demo-Passcode"])
+
+_hits: dict[str, deque] = defaultdict(deque)
+RATE = int(os.environ.get("DEMO_RATE_PER_MIN", "90"))
+
+
+def guard(request: Request, x_demo_passcode: str = Header(default="")) -> None:
+    if not PASSCODE:
+        raise HTTPException(503, "DEMO_PASSCODE is not set on the service")
+    if not hmac.compare_digest(x_demo_passcode.encode(), PASSCODE.encode()):
+        raise HTTPException(401, "Wrong passcode")
+    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0]
+    q, now = _hits[ip], time.time()
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= RATE:
+        raise HTTPException(429, "Slow down: rate limit reached")
+    q.append(now)
+
+
+async def _errors(request: Request, exc: Exception):
+    return JSONResponse({"detail": f"{type(exc).__name__}: {exc}"}, status_code=500)
+
+
+def _error_types() -> list[type]:
+    import google.api_core.exceptions as gax
+    import google.auth.exceptions as gauth
+    import google.genai.errors as gerr
+    return [RuntimeError, ValueError, KeyError, TypeError, gax.GoogleAPIError, gauth.GoogleAuthError, gerr.APIError]
+
+
+for _t in _error_types():
+    app.add_exception_handler(_t, _errors)
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    return {"ok": True}
+
+
+@lru_cache(maxsize=1)
+def _dataset_location() -> str:
+    try:
+        return vt._bq().get_dataset(DATASET).location or "?"
+    except Exception:  # noqa: BLE001
+        return "?"
+
+
+@app.get("/api/ping", dependencies=[Depends(guard)])
+def ping() -> dict:
+    return {"ok": True, "model": MODEL, "data_location": _dataset_location(),
+            "region": os.environ.get("REGION", ""), "images": bool(BUCKET)}
+
+# ---------------------------------------------------------------- agents, with a trace
+
+
+def _short(v: Any, n: int = 900) -> Any:
+    s = json.dumps(v, default=str) if not isinstance(v, str) else v
+    return v if len(s) <= n else s[:n] + " …"
+
+
+def _card(tool: str, resp: dict, args: dict) -> dict | None:
+    st = resp.get("status")
+    if st == "blocked_by_policy":
+        return {"type": "blocked", "rule": resp.get("rule"), "say": resp.get("say"), "tool": tool}
+    if tool == "customer_snapshot" and st == "ok":
+        return {"type": "snapshot", **{k: resp[k] for k in ("customer", "accounts", "investments", "signals",
+                                                             "care_flags")}}
+    if tool == "suggest_conversation" and st == "ok":
+        return {"type": "suggestion", **{k: v for k, v in resp.items() if k != "status"}}
+    if tool == "book_advisor" and st == "ok":
+        return {"type": "booking", **resp}
+    if tool == "route_to_specialist" and st == "ok":
+        return {"type": "care", **resp}
+    if tool == "meeting_brief" and st == "ok":
+        return {"type": "brief", **{k: resp.get(k) for k in ("customer", "accounts", "investments", "signals",
+                                                              "branch_notes", "referral")}}
+    if tool == "next_best_actions" and st == "ok":
+        return {"type": "options", "options": resp["options"], "reminder": resp.get("reminder")}
+    if tool == "draft_suitability_note":
+        return {"type": "draft", **resp}
+    if tool == "loyalty_offer" and st == "ok":
+        return {"type": "offer", **resp}
+    if tool == "book_callback" and st == "ok":
+        return {"type": "callback", **resp}
+    return None
+
+
+RUNNERS: dict[str, tuple[Runner, InMemorySessionService]] = {}
+for key, agent in (("branch", branch_assistant), ("advisor", advisor_copilot), ("app", app_agent)):
+    svc = InMemorySessionService()
+    RUNNERS[key] = (Runner(app_name=f"vera-{key}", agent=agent, session_service=svc), svc)
+
+
+class ChatIn(BaseModel):
+    session_id: str | None = None
+    message: str
+
+
+@app.post("/api/chat/{who}", dependencies=[Depends(guard)])
+async def chat(who: str, body: ChatIn) -> dict:
+    if who not in RUNNERS:
+        raise HTTPException(404, "Unknown agent")
+    text = body.message.strip()[:2000]
+    if not text:
+        raise HTTPException(400, "Empty message")
+    runner, svc = RUNNERS[who]
+    app_name = f"vera-{who}"
+    sid = body.session_id or uuid.uuid4().hex
+    if await svc.get_session(app_name=app_name, user_id="demo", session_id=sid) is None:
+        await svc.create_session(app_name=app_name, user_id="demo", session_id=sid, state={})
+    trace, answer, cards, calls = [], [], [], {}
+    t0 = last = time.perf_counter()
+    async for ev in runner.run_async(user_id="demo", session_id=sid,
+                                     new_message=types.Content(role="user", parts=[types.Part(text=text)]),
+                                     state_delta={"last_guardrail": None}):
+        now = time.perf_counter()
+        ms, last = round((now - last) * 1000), now
+        for fc in ev.get_function_calls() or []:
+            calls[fc.name] = dict(fc.args or {})
+            trace.append({"type": "tool_call", "name": fc.name, "args": dict(fc.args or {}), "ms": ms})
+        for fr in ev.get_function_responses() or []:
+            resp = dict(fr.response or {})
+            kind = "blocked" if str(resp.get("status", "")).startswith("blocked") else "tool_result"
+            trace.append({"type": kind, "name": fr.name, "result": _short(resp), "ms": ms})
+            c = _card(fr.name, resp, calls.get(fr.name, {}))
+            if c:
+                cards.append(c)
+        if ev.is_final_response() and ev.content and ev.content.parts:
+            answer += [p.text for p in ev.content.parts if getattr(p, "text", None)]
+    session = await svc.get_session(app_name=app_name, user_id="demo", session_id=sid)
+    gr = (session.state or {}).get("last_guardrail") if session else None
+    if gr and "Model Armor" in str(gr.get("layer", "")):
+        trace.append({"type": "blocked", "name": gr["layer"], "result": gr, "ms": 0})
+        cards.append({"type": "blocked", "rule": gr["layer"] + (": " + ", ".join(gr.get("filters") or [])),
+                      "say": "Blocked and logged for the security team."})
+    return {"session_id": sid, "answer": "\n".join(answer).strip(), "trace": trace, "cards": cards,
+            "total_ms": round((time.perf_counter() - t0) * 1000), "model": MODEL}
+
+
+class NoteIn(BaseModel):
+    note_id: str
+    text: str | None = None
+
+
+@app.post("/api/advisor/approve", dependencies=[Depends(guard)])
+def approve(body: NoteIn) -> dict:
+    return vt.approve_note(body.note_id, "A-DANIEL", (body.text or "")[:6000] or None)
+
+# ---------------------------------------------------------------- Agent Assist for the contact centre
+
+
+class AssistIn(BaseModel):
+    session_id: str
+
+
+ASSIST_PROMPT = """You are Agent Assist for a Vera Financial contact-centre colleague, Priya, who is about to call
+the customer back. From the app conversation below, return JSON only with these keys:
+"summary": two sentences on what the customer wants,
+"customer_mood": a few words,
+"churn_risk": "low", "medium" or "high" with a reason in under 12 words,
+"suggested_opening": one warm sentence Priya could open with,
+"facts_to_confirm": up to three short items,
+"compliance": one short reminder (fair value, no pressure, information not advice).
+Use UK English and £.
+
+Conversation:
+"""
+
+
+@app.post("/api/assist", dependencies=[Depends(guard)])
+async def assist(body: AssistIn) -> dict:
+    _, svc = RUNNERS["app"]
+    s = await svc.get_session(app_name="vera-app", user_id="demo", session_id=body.session_id)
+    if not s:
+        raise HTTPException(404, "No app conversation yet")
+    lines = []
+    for ev in s.events:
+        for p in (ev.content.parts if ev.content else []) or []:
+            if getattr(p, "text", None):
+                lines.append(f"{'Customer' if ev.author == 'user' else 'Vera app'}: {p.text}")
+            if getattr(p, "function_response", None) and p.function_response.name in ("loyalty_offer",
+                                                                                         "book_callback"):
+                lines.append(f"[tool {p.function_response.name}: {json.dumps(p.function_response.response,
+                                                                                default=str)[:400]}]")
+    from google import genai
+    client = genai.Client(vertexai=True, project=os.environ.get("GOOGLE_CLOUD_PROJECT"),
+                          location=os.environ.get("GOOGLE_CLOUD_LOCATION", "global"))
+    t0 = time.perf_counter()
+    r = client.models.generate_content(model=MODEL, contents=ASSIST_PROMPT + "\n".join(lines[-30:]),
+                                       config=types.GenerateContentConfig(response_mime_type="application/json"))
+    data = json.loads(r.text)
+    vt.log("AG-ASSIST", "CC-PRIYA", "V-1003", "agent_assist_brief", data.get("summary", "")[:300], "suggested")
+    return {"assist": data, "ms": round((time.perf_counter() - t0) * 1000)}
+
+# ---------------------------------------------------------------- value tracker (BigQuery, live)
+
+
+@app.get("/api/tracker", dependencies=[Depends(guard)])
+def tracker() -> dict:
+    d = DATASET
+    weekly = vt._clean(vt._rows(f"""
+        SELECT DATE_TRUNC(DATE(created_at), WEEK(MONDAY)) AS week,
+               COUNTIF(product_family != 'support') AS referrals,
+               0 AS new_money_gbp
+        FROM `{d}.referrals`
+        WHERE created_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE(), INTERVAL 12 WEEK))
+        GROUP BY week ORDER BY week"""))
+    money = {r["week"]: r["gbp"] for r in vt._clean(vt._rows(f"""
+        SELECT DATE_TRUNC(DATE(outcome_at), WEEK(MONDAY)) AS week, ROUND(SUM(invested_gbp)) AS gbp
+        FROM `{d}.referrals` WHERE status = 'invested'
+          AND outcome_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE(), INTERVAL 12 WEEK))
+        GROUP BY week"""))}
+    for w in weekly:
+        w["new_money_gbp"] = money.get(w["week"], 0)
+    k = vt._rows(f"""
+        WITH mature AS (
+          SELECT COUNTIF(status = 'invested') / COUNT(*) AS rate, AVG(IF(status='invested', invested_gbp, NULL)) AS avg_gbp
+          FROM `{d}.referrals` WHERE product_family != 'support'
+            AND created_at < TIMESTAMP(DATE_SUB(CURRENT_DATE(), INTERVAL 4 WEEK)))
+        SELECT
+          (SELECT COUNTIF(DATE(created_at) = CURRENT_DATE() AND product_family != 'support') FROM `{d}.referrals`) AS today,
+          (SELECT COUNTIF(product_family = 'support' AND DATE(created_at) = CURRENT_DATE()) FROM `{d}.referrals`) AS care_today,
+          (SELECT COUNTIF(status IN ('new','booked','met') AND product_family != 'support') FROM `{d}.referrals`) AS open_referrals,
+          (SELECT COUNTIF(status = 'invested') FROM `{d}.referrals`) AS invested,
+          (SELECT SUM(invested_gbp) FROM `{d}.referrals` WHERE status = 'invested') AS new_money_gbp,
+          rate, avg_gbp FROM mature""")[0]
+    pipeline = (k["open_referrals"] or 0) * (k["rate"] or 0) * (k["avg_gbp"] or 0)
+    latest = vt._clean(vt._rows(f"""
+        SELECT r.created_at, r.reason, r.status, r.channel, b.name AS branch, c.name AS customer
+        FROM `{d}.referrals` r LEFT JOIN `{d}.branches` b USING (branch_id)
+        LEFT JOIN `{d}.customers` c USING (customer_id)
+        WHERE DATE(r.created_at) = CURRENT_DATE() ORDER BY r.created_at DESC LIMIT 6"""))
+    return {"weekly": weekly, "today": k["today"], "care_today": k["care_today"],
+            "open_referrals": k["open_referrals"], "invested": k["invested"],
+            "new_money_gbp": round(k["new_money_gbp"] or 0), "conversion_rate": round(k["rate"] or 0, 4),
+            "avg_invested_gbp": round(k["avg_gbp"] or 0), "pipeline_gbp": round(pipeline), "latest": latest,
+            "sql_note": "Live from BigQuery: referrals table, last 12 weeks"}
+
+# ---------------------------------------------------------------- governance view (stands in for Agent Registry)
+
+
+@app.get("/api/governance", dependencies=[Depends(guard)])
+def governance() -> dict:
+    d = DATASET
+    agents = vt._clean(vt._rows(f"SELECT * FROM `{d}.agents` ORDER BY status DESC, agent_id"))
+    log = vt._clean(vt._rows(f"""SELECT l.at, l.agent, l.actor, l.customer_id, c.name AS customer, l.action,
+                                        l.detail, l.outcome
+                                 FROM `{d}.compliance_log` l LEFT JOIN `{d}.customers` c USING (customer_id)
+                                 ORDER BY l.at DESC LIMIT 14"""))
+    counts = vt._rows(f"""SELECT outcome, COUNT(*) AS n FROM `{d}.compliance_log`
+                          WHERE at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR) GROUP BY outcome""")
+    sec = vt._clean(vt._rows(f"SELECT * FROM `{d}.security_events` ORDER BY at DESC LIMIT 6"))
+    return {"agents": agents, "log": log, "counts": {r["outcome"]: r["n"] for r in counts}, "security": sec,
+            "residency": {"data": f"BigQuery, {_dataset_location()} multi-region",
+                          "service": f"Cloud Run, {os.environ.get('REGION', '')}",
+                          "model": f"{MODEL} (demo uses the global endpoint; production pins an EU endpoint)",
+                          "model_armor": os.environ.get("MODEL_ARMOR_TEMPLATE", "not set").split("/locations/")[-1]}}
+
+
+class AgentIn(BaseModel):
+    agent_id: str
+
+
+@app.post("/api/governance/approve", dependencies=[Depends(guard)])
+def approve_agent(body: AgentIn) -> dict:
+    vt._rows(f"UPDATE `{DATASET}.agents` SET status = 'approved', approved_by = 'Helen Marsh' WHERE agent_id = @a",
+             [vt.P("a", "STRING", body.agent_id)])
+    vt.log("GOVERNANCE", "R-HELEN", None, "approve_agent", body.agent_id, "approved")
+    return {"status": "approved", "agent_id": body.agent_id}
+
+
+@app.post("/api/reset", dependencies=[Depends(guard)])
+def reset() -> dict:
+    """Clears today's demo actions so the next rehearsal starts clean, slides the twelve weeks of
+    history up to today, and adds the morning's background referrals across the other branches."""
+    d = DATASET
+    ids = ", ".join(f"'{c}'" for c in DEMO_CUSTOMERS)
+    for sql in (f"DELETE FROM `{d}.referrals` WHERE customer_id IN ({ids}) OR referral_id LIKE 'RT-%'",
+                f"DELETE FROM `{d}.appointments` WHERE TRUE",
+                f"DELETE FROM `{d}.suitability_notes` WHERE TRUE",
+                f"DELETE FROM `{d}.callbacks` WHERE TRUE",
+                f"DELETE FROM `{d}.security_events` WHERE TRUE",
+                f"DELETE FROM `{d}.compliance_log` WHERE customer_id IN ({ids}) "
+                f"OR at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 6 HOUR)",
+                f"UPDATE `{d}.agents` SET status = 'pending', approved_by = NULL WHERE agent_id = 'AG-TOM'"):
+        vt._rows(sql)
+    # keep the history ending yesterday, however long ago setup ran
+    gap = vt._rows(f"SELECT DATE_DIFF(CURRENT_DATE(), MAX(DATE(created_at)), DAY) - 1 AS gap FROM `{d}.referrals`")
+    days = int((gap[0]["gap"] or 0) if gap else 0)
+    if days > 0:
+        vt._rows(f"UPDATE `{d}.referrals` SET created_at = TIMESTAMP_ADD(created_at, INTERVAL {days} DAY), "
+                 f"outcome_at = TIMESTAMP_ADD(outcome_at, INTERVAL {days} DAY) WHERE TRUE")
+        vt._rows(f"UPDATE `{d}.compliance_log` SET at = TIMESTAMP_ADD(at, INTERVAL {days} DAY) WHERE TRUE")
+    # today's background referrals from the other 219 branches, spread from 08:00 until now (UTC)
+    now = time.gmtime()
+    hours = max(0.0, min(9.0, now.tm_hour + now.tm_min / 60 - 8))
+    k = int(310 * hours / 9)
+    if k:
+        vt._rows(f"""
+          INSERT INTO `{d}.referrals` (referral_id, created_at, customer_id, colleague_id, branch_id, channel, reason,
+                                       product_family, status, invested_gbp, advisor_id, outcome_at)
+          SELECT CONCAT('RT-', CAST(n AS STRING)),
+                 TIMESTAMP_ADD(TIMESTAMP_ADD(TIMESTAMP(CURRENT_DATE()), INTERVAL 8 HOUR),
+                               INTERVAL CAST(n * {int(hours * 3600)} / {k + 1} AS INT64) SECOND),
+                 NULL, NULL, CONCAT('B', LPAD(CAST(2 + MOD(n * 37, 219) AS STRING), 3, '0')),
+                 IF(MOD(n, 10) = 0, 'app', IF(MOD(n, 10) = 1, 'contact_centre', 'branch')),
+                 ['Idle balance review', 'ISA allowance', 'Pension consolidation', 'Inheritance planning',
+                  'Protection review'][OFFSET(MOD(n, 5))],
+                 ['investments', 'isa', 'pensions', 'planning', 'protection'][OFFSET(MOD(n, 5))],
+                 'new', NULL, NULL, NULL
+          FROM UNNEST(GENERATE_ARRAY(1, {k})) AS n""")
+    for _, svc in RUNNERS.values():
+        if hasattr(svc, "sessions"):
+            svc.sessions.clear()
+    return {"status": "reset", "history_shifted_days": days, "background_referrals_today": k}
+
+
+# ---------------------------------------------------------------- persona images (Nano Banana 2)
+
+
+def _blob(key: str):
+    from google.cloud import storage
+    return storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT")).bucket(BUCKET).blob(f"personas/{key}.png")
+
+
+@app.get("/persona-img/{key}.png")
+def persona_image(key: str):
+    if not BUCKET or key not in personas.PERSONAS:
+        raise HTTPException(404, "Not available")
+    b = _blob(key)
+    if not b.exists():
+        raise HTTPException(404, "Not generated yet")
+    return Response(b.download_as_bytes(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@app.post("/api/personas/{key}", dependencies=[Depends(guard)])
+def make_persona(key: str, redo: bool = False) -> dict:
+    if not BUCKET:
+        raise HTTPException(503, "Set ASSET_BUCKET (deploy.sh does this)")
+    if key not in personas.PERSONAS:
+        raise HTTPException(404, "Unknown persona")
+    b = _blob(key)
+    if b.exists() and not redo:
+        return {"key": key, "status": "exists"}
+    img, secs = personas.make(key)
+    b.upload_from_string(img, content_type="image/png")
+    return {"key": key, "status": "created", "seconds": secs, "model": personas.IMAGE_MODEL}

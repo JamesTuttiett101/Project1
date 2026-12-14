@@ -1,0 +1,7 @@
+.git
+.gitignore
+demo/
+docs/
+setup/
+**/__pycache__
+**/.env
