@@ -25,6 +25,9 @@ google-yeyo/
 │       ├── tools.py          BigQuery tools: search, stock, orders, returns, discounts
 │       └── guardrails.py     Model Armor in and out, plus policy checks before tools run
 ├── media/campaign.py         Nano Banana 2 → Nano Banana Pro (multi-turn) → Veo
+├── server/                   FastAPI service for Cloud Run (chat, trace, BigQuery steps, media)
+├── deploy/deploy.sh          one-command deploy to Cloud Run, London
+├── live/index.html           the live demo page on the website
 └── docs/run-of-show.md       the demo, step by step, with the exact prompts
 ```
 
@@ -81,6 +84,23 @@ python media/campaign.py --step video
 Outputs land in `media/out/`. Use **Cloud Shell Editor** to open them, or download them.
 
 **5. BigQuery console.** Open `sql/rendered/03_live_update.sql`, which setup.sh created with your project ID filled in, and keep it ready to run block by block.
+
+## Live on the website (Cloud Run + the live page)
+
+After setup, one more command deploys the agent as a small web service in London and connects it to the page at **jamestuttiett.uk/google-yeyo/live/**:
+
+```bash
+bash deploy/deploy.sh          # asks for a passcode, takes 3 to 5 minutes, prints the service URL
+```
+
+Open the live page, press **Connection**, paste the URL and passcode (and, optionally, the two order numbers setup printed), and you have:
+
+- **the YeYo customer chat**, with suggested prompts from the run of show, guardrail tests marked in red
+- **Agent trace**: every tool call, its arguments, the BigQuery result, policy and Model Armor blocks, and timings
+- **BigQuery**: launch the Aurora jacket, sell it out, restock or reset, with the exact SQL shown and the returns the agent has written
+- **Campaign**: Nano Banana 2, two Nano Banana Pro edits and the Veo video, in the page
+
+The service runs as `server/main.py` (FastAPI around the same ADK agent), with its own service account, one instance at most, a passcode on every call and a rate limit. On the day, run `gcloud run services update yeyo-agent --region europe-west2 --min-instances 1` so the first answer is instant, and set it back to 0 afterwards.
 
 ## Models used
 

@@ -1,0 +1,13 @@
+# Only send what the container needs to Cloud Build
+.git
+.gitignore
+*.md
+docs/
+sql/
+media/
+setup/
+deploy/
+index.html
+live/
+agent/yeyo_agent/.env
+**/__pycache__/

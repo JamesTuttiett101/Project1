@@ -1,5 +1,7 @@
 # Run of show: three moments, about 12 minutes
 
+**Two ways to run it.** The live page at jamestuttiett.uk/google-yeyo/live/ does everything below in one browser tab: chat, trace, BigQuery buttons and campaign media. The Cloud Shell route below is the fallback, and also shows the raw console, which some engineers prefer.
+
 **Before the meeting**
 - Cloud Shell tab 1: `adk web` running, the ADK UI open in its own browser tab on a new session.
 - Cloud Shell tab 2: in `google-yeyo`, with `.env` loaded (`set -a; source agent/yeyo_agent/.env; set +a`).
