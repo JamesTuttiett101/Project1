@@ -4,6 +4,7 @@ All images are illustrative and AI-generated; Google's image models add a SynthI
 """
 from __future__ import annotations
 
+import functools
 import os
 import time
 
@@ -39,6 +40,7 @@ PERSONAS = {
 }
 
 
+@functools.cache  # one client per process: a throwaway client can be closed mid-call
 def _client():
     return genai.Client(vertexai=True, project=PROJECT, location="global")
 

@@ -6,6 +6,7 @@ runs as a single instance, which keeps this simple.
 """
 from __future__ import annotations
 
+import functools
 import os
 import time
 
@@ -29,10 +30,12 @@ _ops: dict[str, types.GenerateVideosOperation] = {}
 _videos: dict[str, tuple[bytes | None, str | None]] = {}
 
 
+@functools.cache  # one client per process: a throwaway client can be closed mid-call
 def _global():
     return genai.Client(vertexai=True, project=PROJECT, location="global")
 
 
+@functools.cache  # one client per process: a throwaway client can be closed mid-call
 def _us():
     return genai.Client(vertexai=True, project=PROJECT, location="us-central1")  # Veo region
 
