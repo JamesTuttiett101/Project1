@@ -43,7 +43,7 @@ def _ref(prefix: str) -> str:
 
 
 def _insert(table: str, row: dict) -> None:
-    cols = ", ".join(row)
+    cols = ", ".join(f"`{c}`" for c in row)
     params, vals = [], []
     for i, (k, v) in enumerate(row.items()):
         if v is None:

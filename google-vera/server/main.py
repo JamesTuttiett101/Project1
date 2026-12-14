@@ -282,13 +282,13 @@ def tracker() -> dict:
 def governance() -> dict:
     d = DATASET
     agents = vt._clean(vt._rows(f"SELECT * FROM `{d}.agents` ORDER BY status DESC, agent_id"))
-    log = vt._clean(vt._rows(f"""SELECT l.at, l.agent, l.actor, l.customer_id, c.name AS customer, l.action,
+    log = vt._clean(vt._rows(f"""SELECT l.`at`, l.agent, l.actor, l.customer_id, c.name AS customer, l.action,
                                         l.detail, l.outcome
                                  FROM `{d}.compliance_log` l LEFT JOIN `{d}.customers` c USING (customer_id)
-                                 ORDER BY l.at DESC LIMIT 14"""))
+                                 ORDER BY l.`at` DESC LIMIT 14"""))
     counts = vt._rows(f"""SELECT outcome, COUNT(*) AS n FROM `{d}.compliance_log`
-                          WHERE at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR) GROUP BY outcome""")
-    sec = vt._clean(vt._rows(f"SELECT * FROM `{d}.security_events` ORDER BY at DESC LIMIT 6"))
+                          WHERE `at` > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR) GROUP BY outcome""")
+    sec = vt._clean(vt._rows(f"SELECT * FROM `{d}.security_events` ORDER BY `at` DESC LIMIT 6"))
     return {"agents": agents, "log": log, "counts": {r["outcome"]: r["n"] for r in counts}, "security": sec,
             "residency": {"data": f"BigQuery, {_dataset_location()} multi-region",
                           "service": f"Cloud Run, {os.environ.get('REGION', '')}",
@@ -320,7 +320,7 @@ def reset() -> dict:
                 f"DELETE FROM `{d}.callbacks` WHERE TRUE",
                 f"DELETE FROM `{d}.security_events` WHERE TRUE",
                 f"DELETE FROM `{d}.compliance_log` WHERE customer_id IN ({ids}) "
-                f"OR at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 6 HOUR)",
+                f"OR `at` > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 6 HOUR)",
                 f"UPDATE `{d}.agents` SET status = 'pending', approved_by = NULL WHERE agent_id = 'AG-TOM'"):
         vt._rows(sql)
     # keep the history ending yesterday, however long ago setup ran
@@ -329,7 +329,7 @@ def reset() -> dict:
     if days > 0:
         vt._rows(f"UPDATE `{d}.referrals` SET created_at = TIMESTAMP_ADD(created_at, INTERVAL {days} DAY), "
                  f"outcome_at = TIMESTAMP_ADD(outcome_at, INTERVAL {days} DAY) WHERE TRUE")
-        vt._rows(f"UPDATE `{d}.compliance_log` SET at = TIMESTAMP_ADD(at, INTERVAL {days} DAY) WHERE TRUE")
+        vt._rows(f"UPDATE `{d}.compliance_log` SET `at` = TIMESTAMP_ADD(`at`, INTERVAL {days} DAY) WHERE TRUE")
     # today's background referrals from the other 219 branches, spread from 08:00 until now (UTC)
     now = time.gmtime()
     hours = max(0.0, min(9.0, now.tm_hour + now.tm_min / 60 - 8))
