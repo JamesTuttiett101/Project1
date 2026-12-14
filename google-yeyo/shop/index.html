@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YeYo · Made to be kept</title>
+<title>YeYo · Made to be kept. Traced to the mill. Repaired for life.</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="../brand/monogram.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +32,11 @@ nav a:hover{color:var(--ink)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px) 0}
 .hero h1{font:400 clamp(46px,7vw,92px)/.98 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:0 0 18px}
 .hero p{font-size:17px;color:var(--stone);max-width:30em;margin:0 0 26px}
+.hero .proof{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink);margin:-6px 0 18px}
+.lock{display:flex;align-items:center;gap:14px;margin-bottom:12px;color:var(--ink)}
+.lock .mono{width:44px;height:44px}
+.lock b{display:block;font:400 22px/1 "Instrument Serif",serif;letter-spacing:.32em}
+.lock span{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone)}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
 .btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:13px 20px;border-radius:2px;cursor:pointer;font-weight:500;text-decoration:none;display:inline-block}
 .btn.ghost{background:none;color:var(--ink)}
@@ -179,7 +184,8 @@ dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px
   <section class="wrap hero">
     <div>
       <h1>Made to be&nbsp;kept.</h1>
-      <p>One permanent collection, no seasons and no sales. Every piece traced to the mill that made it, and repaired free for as long as you own it.</p>
+      <p class="proof">Traced to the mill. Repaired for life.</p>
+      <p>One permanent collection, no seasons and no sales. Twenty-eight pieces made in six countries, each with a named mill, and mended free for as long as you own them.</p>
       <div class="cta"><a class="btn" href="#collection">Shop the collection</a><button class="btn ghost" id="heroAsk" type="button">Ask your concierge</button></div>
     </div>
     <div class="heroimg" id="heroimg"><div class="ph">The Wool Overcoat</div></div>
@@ -201,7 +207,25 @@ dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px
     <div class="grid" id="grid"><p class="pm">Connecting to YeYo's catalogue…</p></div>
   </section>
 </main>
-<footer><div class="wrap">YeYo is a fictional retailer created for a Google Cloud demo. Products, mills and figures are illustrative. The concierge is a live Gemini agent on Google Cloud, grounded in BigQuery.</div></footer>
+<footer><div class="wrap"><div class="lock"><svg class="mono" viewBox="0 0 128 128" aria-hidden="true">
+  
+  
+  <circle cx="64" cy="64" r="57" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3.2 3.2" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="51" fill="none" stroke="currentColor" stroke-width="0.8"/>
+  
+  <g fill="currentColor">
+    <polygon points="27,38 33.5,38 48.6,62 45.4,62"/>
+    <polygon points="62.6,38 64.6,38 48.6,62 46.6,62"/>
+    <polygon points="63.4,38 65.4,38 81.4,62 79.4,62"/>
+    <polygon points="94.5,38 101,38 82.6,62 79.4,62"/>
+    <rect x="45.4" y="61.6" width="3.6" height="31" />
+    <rect x="79.4" y="61.6" width="3.6" height="31" />
+    <rect x="40.6" y="92.2" width="13.2" height="1.2"/>
+    <rect x="74.6" y="92.2" width="13.2" height="1.2"/>
+    <rect x="24.5" y="37.4" width="11.5" height="1.2"/>
+    <rect x="92" y="37.4" width="11.5" height="1.2"/>
+  </g>
+</svg><div><b>YEYO</b><span>Traced to the mill. Repaired for life.</span></div></div>YeYo is a fictional retailer created for a Google Cloud demo. Products, mills and figures are illustrative. The concierge is a live Gemini agent on Google Cloud, grounded in BigQuery.</div></footer>
 
 <button class="launch" id="launch" type="button">Ask your concierge</button>
 

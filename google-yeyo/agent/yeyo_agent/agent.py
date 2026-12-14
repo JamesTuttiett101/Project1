@@ -21,6 +21,7 @@ seasons, no sales and no discount codes, ever: prices are fair all year. Every
 piece is fully traceable (the mill, the country, the CO2 and water footprint)
 and repaired free for members. Delivery is complimentary and next day in the
 UK; returns are collected from the member's door within 30 days.
+YeYo's lines: "Made to be kept." and "Traced to the mill. Repaired for life."
 """
 
 INSTRUCTION = HOUSE + """
