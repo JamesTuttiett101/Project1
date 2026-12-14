@@ -40,6 +40,16 @@ Return JSON with:
 "image_brief": one sentence describing a scene for the photograph (people and setting only, nothing written)."""
 
 
+def _retry(fn, attempts: int = 4):
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001
+            if i == attempts - 1 or "429" not in str(exc) and "RESOURCE_EXHAUSTED" not in str(exc):
+                raise
+            time.sleep(6 * (i + 1))
+
+
 def _client():
     return genai.Client(vertexai=True, project=PROJECT, location="global")
 
@@ -71,14 +81,15 @@ def make(product: dict) -> tuple[dict, bytes]:
     t0 = time.perf_counter()
     c = _client()
     facts = f"{product['name']}: {product['summary']} Rate {product['rate_or_fee']}. Minimum £{product['minimum_gbp']}."
-    r = c.models.generate_content(model=TEXT_MODEL, contents=COPY_PROMPT.format(facts=facts),
-                                  config=types.GenerateContentConfig(response_mime_type="application/json"))
+    r = _retry(lambda: c.models.generate_content(
+        model=TEXT_MODEL, contents=COPY_PROMPT.format(facts=facts),
+        config=types.GenerateContentConfig(response_mime_type="application/json")))
     copy = json.loads(r.text)
     t1 = time.perf_counter()
-    img = c.models.generate_content(
+    img = _retry(lambda: c.models.generate_content(
         model=IMAGE_MODEL, contents=f"{copy.get('image_brief', 'A couple at home planning their savings')} {BRAND}",
         config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
-                                           image_config=types.ImageConfig(aspect_ratio="16:9")))
+                                           image_config=types.ImageConfig(aspect_ratio="16:9"))))
     data = next((p.inline_data.data for p in img.candidates[0].content.parts
                  if p.inline_data and p.inline_data.data), None)
     if not data:

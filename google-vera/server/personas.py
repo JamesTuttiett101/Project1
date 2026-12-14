@@ -59,12 +59,23 @@ def _client():
     return genai.Client(vertexai=True, project=PROJECT, location="global")
 
 
+def _retry(fn, attempts: int = 4):
+    """Retries Google's 'slow down' (429) with a growing pause; anything else is raised at once."""
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001
+            if i == attempts - 1 or "429" not in str(exc) and "RESOURCE_EXHAUSTED" not in str(exc):
+                raise
+            time.sleep(8 * (i + 1))
+
+
 def make(key: str) -> tuple[bytes, float]:
     t = time.perf_counter()
-    r = _client().models.generate_content(
+    r = _retry(lambda: _client().models.generate_content(
         model=IMAGE_MODEL, contents=f"{PERSONAS[key]} {STYLE}",
         config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
-                                           image_config=types.ImageConfig(aspect_ratio="1:1")))
+                                           image_config=types.ImageConfig(aspect_ratio="1:1"))))
     for part in r.candidates[0].content.parts:
         if part.inline_data and part.inline_data.data:
             return part.inline_data.data, round(time.perf_counter() - t, 1)
