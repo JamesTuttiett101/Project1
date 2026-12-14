@@ -90,9 +90,10 @@ def search_products(query: str, max_results: int = 5, line: str = "", max_price_
     """
     k = max(1, min(int(max_results), 8))
     sql = f"""
+    WITH stocked AS (SELECT product_id, ARRAY_AGG(STRUCT(size, units) ORDER BY size) AS in_stock
+                  FROM `{DATASET}.stock` WHERE units > 0 GROUP BY product_id)
     SELECT base.product_id, p.name, p.line, p.category, p.colour, p.price_gbp, p.made_in, p.new_in,
-           ARRAY(SELECT AS STRUCT s.size, s.units FROM `{DATASET}.stock` s
-                 WHERE s.product_id = p.product_id AND s.units > 0 ORDER BY s.size) AS in_stock,
+           IFNULL(st.in_stock, []) AS in_stock,
            ROUND(distance, 4) AS distance
     FROM VECTOR_SEARCH(
       TABLE `{DATASET}.product_embeddings`, 'ml_generate_embedding_result',
@@ -101,6 +102,7 @@ def search_products(query: str, max_results: int = 5, line: str = "", max_price_
          STRUCT(TRUE AS flatten_json_output, 'RETRIEVAL_QUERY' AS task_type))),
       top_k => 12, distance_type => 'COSINE')
     JOIN `{DATASET}.products` p ON p.product_id = base.product_id
+    LEFT JOIN stocked st ON st.product_id = p.product_id
     WHERE (@line = '' OR p.line = @line OR p.line = 'Unisex')
       AND (@maxp = 0 OR p.price_gbp <= @maxp)
     ORDER BY distance
@@ -217,16 +219,20 @@ def pairs_well_with(product_id: int) -> dict:
         together, and sizes in stock.
     """
     rows = _rows(f"""
-      WITH base AS (SELECT DISTINCT order_id FROM `{DATASET}.order_items` WHERE product_id = @p)
-      SELECT p.product_id, p.name, p.line, p.colour, p.price_gbp,
-             COUNT(DISTINCT i.order_id) AS bought_together,
-             ROUND(100 * COUNT(DISTINCT i.order_id) / (SELECT COUNT(*) FROM base)) AS attach_pct,
-             ARRAY(SELECT AS STRUCT s.size, s.units FROM `{DATASET}.stock` s
-                   WHERE s.product_id = p.product_id AND s.units > 0 ORDER BY s.size) AS in_stock
-      FROM `{DATASET}.order_items` i JOIN base USING (order_id)
-      JOIN `{DATASET}.products` p ON p.product_id = i.product_id
-      WHERE i.product_id != @p
-      GROUP BY 1,2,3,4,5 HAVING bought_together >= 2 ORDER BY bought_together DESC LIMIT 3""",
+      WITH base AS (SELECT DISTINCT order_id FROM `{DATASET}.order_items` WHERE product_id = @p),
+           stocked AS (SELECT product_id, ARRAY_AGG(STRUCT(size, units) ORDER BY size) AS in_stock
+                  FROM `{DATASET}.stock` WHERE units > 0 GROUP BY product_id),
+           pairs AS (
+             SELECT p.product_id, p.name, p.line, p.colour, p.price_gbp,
+                    COUNT(DISTINCT i.order_id) AS bought_together,
+                    ROUND(100 * COUNT(DISTINCT i.order_id) / (SELECT COUNT(*) FROM base)) AS attach_pct
+             FROM `{DATASET}.order_items` i JOIN base USING (order_id)
+             JOIN `{DATASET}.products` p ON p.product_id = i.product_id
+             WHERE i.product_id != @p
+             GROUP BY 1,2,3,4,5 HAVING bought_together >= 2)
+      SELECT pairs.*, IFNULL(st.in_stock, []) AS in_stock
+      FROM pairs LEFT JOIN stocked st USING (product_id)
+      ORDER BY bought_together DESC LIMIT 3""",
                  [P("p", "INT64", product_id)])
     return {"status": "ok", "for_product_id": product_id, "products": _clean(rows),
             "source": "orders in BigQuery (bought together)"}
