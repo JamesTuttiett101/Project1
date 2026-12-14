@@ -589,8 +589,15 @@ document.querySelectorAll("[data-media]").forEach(b => b.onclick = async () => {
   b.disabled = false; b.textContent = label; });
 
 $("mkimg").onclick = async () => { const b = $("mkimg"); b.disabled = true; const ids = products.map(p => p.product_id); let n = 0;
-  for (const id of ids) { $("imgprog").textContent = "Creating image " + (++n) + " of " + ids.length + " with Nano Banana 2…"; try { await api("/api/shop/images/" + id, { method: "POST" }); } catch (e) { $("imgprog").textContent = "Stopped at " + id + ": " + e.message; break; } }
-  if (n === ids.length) $("imgprog").textContent = "Done. " + ids.length + " product images, each generated from its catalogue record."; b.disabled = false; loadCatalogue(); };
+  const wait = ms => new Promise(r => setTimeout(r, ms)); let stopped = false;
+  for (const id of ids) { ++n; let tries = 0;
+    while (true) { $("imgprog").textContent = "Creating image " + n + " of " + ids.length + " with Nano Banana 2…";
+      try { await api("/api/shop/images/" + id, { method: "POST" }); break; }
+      catch (e) { const busy = /429|RESOURCE_EXHAUSTED|quota/i.test(e.message);
+        if (!busy || ++tries > 8) { $("imgprog").textContent = "Stopped at " + id + ": " + e.message + " Press again to carry on; finished images are kept."; stopped = true; break; }
+        for (let s = 45; s > 0; s--) { $("imgprog").textContent = "Google asked us to slow down. Retrying image " + n + " of " + ids.length + " in " + s + " s…"; await wait(1000); } } }
+    if (stopped) break; }
+  if (!stopped) $("imgprog").textContent = "Done. " + ids.length + " product images, each generated from its catalogue record."; b.disabled = false; loadCatalogue(); };
 $("newchat").onclick = () => { sid = null; hasPhoto = false; $("msgs").textContent = ""; addMsg("a", "Good afternoon, Amelia. What can I do for you?"); $("trace").textContent = ""; $("tr-empty").hidden = false; };
 
 /* ---------- connection ---------- */
