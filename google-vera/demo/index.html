@@ -119,6 +119,25 @@ form.send input{flex:1;border:1px solid var(--line);border-radius:10px;padding:1
 .screen .msgs{padding:12px}
 .screen .qp{padding:8px 12px;background:#fff}
 .screen form.send{padding:8px 12px 14px;background:#fff}
+/* campaign studio */
+.promo{flex:0 0 auto;margin:10px 12px 0;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:grid;grid-template-columns:110px minmax(0,1fr)}
+.promo .img{position:relative;background:var(--ai);min-height:100%}
+.promo .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.promo .img .ai{position:absolute;left:4px;bottom:4px;font-size:9px;font-weight:600;background:rgba(255,255,255,.9);color:var(--muted);padding:1px 5px;border-radius:999px}
+.promo .tx{padding:8px 10px}
+.promo b{display:block;font-size:13.5px;color:var(--teal);line-height:1.25}
+.promo .kf{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+.promo .cta{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:600;background:var(--teal);color:#fff;border-radius:999px;padding:3px 10px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start;margin-top:6px}
+@media (max-width:1100px){.cgrid{grid-template-columns:1fr}}
+.studio .look{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--ai)}
+.studio .look img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.studio .look .ai{position:absolute;left:8px;bottom:8px;font-size:10.5px;font-weight:600;background:rgba(255,255,255,.88);color:var(--muted);padding:2px 7px;border-radius:999px}
+.checks{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px;font-size:13px}
+.checks li::before{content:"\2713";display:inline-block;width:18px;color:var(--ok);font-weight:700}
+.checks li.no::before{content:"\2715";color:var(--alert)}
+.checks li.wait::before{content:"\25CB";color:var(--bronze)}
+.checks li span{color:var(--muted)}
 /* governance */
 .gbar{background:var(--gbluetint);border:1px solid #C6DAFC;color:#174EA6;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
 .gbar b{color:var(--gblue)}
@@ -228,6 +247,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
     <div class="phone"><div class="screen chat" data-who="app" style="border:0;min-height:0;max-height:none">
       <div class="ah"><small>Vera app · signed in</small><b>Hi Jordan</b></div>
       <div class="bal"><span>Everyday Saver</span><b class="money" style="color:var(--teal)">£18,400.00</b></div>
+      <div class="promo" id="promo" hidden></div>
       <div class="msgs"></div>
       <div class="qp">
         <button class="q" type="button">Thinking of moving my savings elsewhere, the rate here is rubbish</button>
@@ -237,6 +257,12 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
       <form class="send"><input placeholder="Message Vera" aria-label="Message Vera"><button class="btn" type="submit">Send</button></form>
     </div></div>
     <div class="side">
+      <div class="panel studio">
+        <h3>Campaign studio <small>Gemini · Nano Banana 2</small></h3>
+        <div class="note">Marketing builds the retention offer. Gemini writes the copy, Nano Banana 2 makes the image, code adds the key facts from the product table, and nothing reaches customers until Compliance approves.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn blue" id="campbtn" type="button">Create the campaign</button><button class="btn ghost" id="camplast" type="button" hidden>Show the last one</button></div>
+        <div id="camp" style="margin-top:10px"></div>
+      </div>
       <div class="panel" style="display:flex;gap:12px;align-items:center">
         <div class="mini" data-persona="jordan" style="width:56px;height:56px">J</div>
         <div><b>Jordan Reid, 29</b><div class="note">Physiotherapist. Data signals: three transfers to another bank's savings account in six weeks; viewed the rates page four times.</div></div>
@@ -313,7 +339,7 @@ async function api(path, opts = {}) {
   let b = {}; try { b = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(b.detail || ("HTTP " + r.status)); return b;
 }
-const AGENT_NAMES = { "AG-BRANCH": "Branch assistant", "AG-ADVISOR": "Advisor copilot", "AG-APP": "App agent", "AG-ASSIST": "Agent Assist", "GOVERNANCE": "Governance" };
+const AGENT_NAMES = { "AG-BRANCH": "Branch assistant", "AG-ADVISOR": "Advisor copilot", "AG-APP": "App agent", "AG-ASSIST": "Agent Assist", "AG-STUDIO": "Campaign studio", "GOVERNANCE": "Governance" };
 const OUT = { suggested: "Suggested", booked: "Booked", blocked: "Blocked", routed_to_specialist: "Routed to support", draft: "Draft", approved_by_advisor: "Approved by advisor", approved: "Approved" };
 const time = s => { try { return new Date(s).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
 
@@ -446,6 +472,25 @@ $("#assistbtn").onclick = async () => { const out = $("#assist"); if (!sids.app)
     c.appendChild(el("div", "dont", a.compliance)); c.appendChild(el("div", "k", `Gemini · ${(r.ms / 1000).toFixed(1)} s · logged`)); out.appendChild(c); logs();
   } catch (e) { out.textContent = e.message; } };
 
+/* campaign studio */
+function imgWithLabel(wrap, src, label) { const i = new Image(); i.alt = "Campaign image, AI-generated"; i.src = base() + src; wrap.appendChild(i); wrap.appendChild(el("span", "ai", label || "AI-generated · SynthID")); }
+function showPromo(c) { const p = $("#promo"); p.textContent = ""; const w = el("div", "img"); imgWithLabel(w, c.image, "AI image"); p.appendChild(w);
+  const t = el("div", "tx"); t.appendChild(el("b", null, c.headline)); t.appendChild(el("div", "kf", c.key_facts)); t.appendChild(el("span", "cta", c.cta)); p.appendChild(t); p.hidden = false; }
+function renderCampaign(c) { const out = $("#camp"); out.textContent = ""; const approved = c.status === "approved";
+  const n = card(approved ? "ok" : "ai", approved ? "Approved and live in the app" : "Draft for Compliance"); n.classList.add("studio");
+  const g = el("div", "cgrid"), w = el("div", "look"), r = el("div"); imgWithLabel(w, c.image); g.appendChild(w); g.appendChild(r); n.appendChild(g);
+  r.appendChild(el("b", null, c.headline)); r.appendChild(el("div", null, c.body)); r.appendChild(el("div", "k", "Key facts, from the product table: " + c.key_facts));
+  const ul = el("ul", "checks"); c.checks.forEach(ch => { const li = el("li", ch.ok === false ? "no" : ch.ok === null ? "wait" : null); li.append(ch.rule + " "); li.appendChild(el("span", null, "· " + ch.detail)); ul.appendChild(li); }); r.appendChild(ul);
+  if (c.seconds) n.appendChild(el("div", "k", `Copy: ${c.models.copy}, ${c.seconds.copy} s · Image: ${c.models.image}, ${c.seconds.image} s · logged`));
+  if (!approved && !c.checks.some(ch => ch.ok === false)) { const b = el("button", "btn gold", "Approve as Helen Marsh, Compliance"); b.type = "button";
+    b.onclick = async () => { b.disabled = true; try { const r = await api("/api/campaign/approve", { method: "POST", body: JSON.stringify({ campaign_id: c.campaign_id }) }); renderCampaign(r); showPromo(r); logs(); } catch (e) { b.disabled = false; n.appendChild(el("div", "dont", e.message)); } };
+    n.appendChild(b); }
+  out.appendChild(n); }
+$("#campbtn").onclick = async () => { const out = $("#camp"), b = $("#campbtn"); b.disabled = true; out.textContent = "Writing the copy and making the image, about 20 seconds…";
+  try { const c = await api("/api/campaign", { method: "POST", body: JSON.stringify({ product_id: "P-FIX1" }) }); renderCampaign(c); logs(); }
+  catch (e) { out.textContent = e.message; $("#camplast").hidden = false; } finally { b.disabled = false; } };
+$("#camplast").onclick = async () => { try { const c = await api("/api/campaign/latest"); renderCampaign(c); if (c.status === "approved") showPromo(c); } catch (e) { $("#camp").textContent = e.message; } };
+
 /* connection */
 function setStatus(on, t) { $("#status").textContent = t; $("#status").classList.toggle("on", on); }
 async function connect() { if (!cfg.url || !cfg.code) { setStatus(false, "Not connected"); return "missing"; }
@@ -456,7 +501,7 @@ $("#connect").onclick = async () => { cfg.url = $("#url").value.trim(); cfg.code
 $("#mkimg").onclick = async () => { const keys = ["sarah", "margaret", "frank", "daniel", "jordan", "priya", "helen", "tom", "aisha"]; const n = $("#imgnote");
   for (const [i, k] of keys.entries()) { n.textContent = `Creating ${k} (${i + 1} of ${keys.length})…`; try { await api("/api/personas/" + k, { method: "POST" }); } catch (e) { n.textContent = e.message; return; } }
   n.textContent = "Done. Images are AI-generated with Nano Banana 2."; imagesOn = true; $$("[data-persona] img").forEach(i => i.remove()); personas(); };
-$("#reset").onclick = async () => { try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); } catch (e) { $("#cerr").textContent = e.message; } };
+$("#reset").onclick = async () => { try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; $("#camp").textContent = ""; $("#promo").hidden = true; $("#camplast").hidden = false; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); } catch (e) { $("#cerr").textContent = e.message; } };
 function greet() { const b = $('[data-who="branch"] .msgs'); if (!b.children.length) addMsg(b, "a", "Morning, Sarah. Tell me who's at your counter and I'll pull up what you need.", "Assistant");
   const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", "Morning, Daniel. You have a new referral from Harrogate. Want the brief?", "Copilot");
   const p = $('[data-who="app"] .msgs'); if (!p.children.length) addMsg(p, "a", "Hi Jordan. How can I help with your money today?", "Vera"); }

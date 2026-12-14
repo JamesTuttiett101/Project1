@@ -8,6 +8,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import time
 import uuid
 from collections import defaultdict, deque
@@ -22,6 +23,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import types
 from pydantic import BaseModel
 
+import campaign
 import personas
 from vera_agent import tools as vt
 from vera_agent.agent import MODEL, advisor_copilot, app_agent, branch_assistant
@@ -230,6 +232,93 @@ async def assist(body: AssistIn) -> dict:
     data = json.loads(r.text)
     vt.log("AG-ASSIST", "CC-PRIYA", "V-1003", "agent_assist_brief", data.get("summary", "")[:300], "suggested")
     return {"assist": data, "ms": round((time.perf_counter() - t0) * 1000)}
+
+# ---------------------------------------------------------------- campaign studio (Gemini + Nano Banana 2)
+
+STUDIO_AGENT = {"agent_id": "AG-STUDIO", "name": "Campaign studio: copy and imagery for approved offers",
+                "layer": "Agent Platform (Gemini, Nano Banana 2)", "model": "Gemini 3 Flash + Nano Banana 2",
+                "owner": "Head of Marketing", "status": "approved",
+                "data_scope": "Product table and brand guide; no customer data", "risk_tier": "Medium",
+                "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh"}
+
+
+def _asset(path: str):
+    from google.cloud import storage
+    return storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT")).bucket(BUCKET).blob(path)
+
+
+def _save_campaign(c: dict) -> None:
+    body = json.dumps(c)
+    _asset(f"campaigns/{c['campaign_id']}.json").upload_from_string(body, content_type="application/json")
+    _asset("campaigns/latest.json").upload_from_string(body, content_type="application/json")
+
+
+def _ensure_studio_agent() -> None:
+    if not vt._rows(f"SELECT agent_id FROM `{DATASET}.agents` WHERE agent_id = 'AG-STUDIO'"):
+        vt._insert("agents", STUDIO_AGENT)
+
+
+class CampaignIn(BaseModel):
+    product_id: str = "P-FIX1"
+
+
+class CampaignApproveIn(BaseModel):
+    campaign_id: str
+
+
+@app.post("/api/campaign", dependencies=[Depends(guard)])
+def make_campaign(body: CampaignIn) -> dict:
+    if not BUCKET:
+        raise HTTPException(503, "Set ASSET_BUCKET (deploy.sh does this)")
+    rows = vt._clean(vt._rows(f"SELECT * FROM `{DATASET}.products` WHERE product_id = @p",
+                              [vt.P("p", "STRING", body.product_id)]))
+    if not rows:
+        raise HTTPException(404, "Unknown product")
+    _ensure_studio_agent()
+    c, img = campaign.make(rows[0])
+    _asset(f"campaigns/{c['campaign_id']}.png").upload_from_string(img, content_type="image/png")
+    c["image"] = f"/campaign-img/{c['campaign_id']}.png"
+    _save_campaign(c)
+    passed = all(ch["ok"] is not False for ch in c["checks"])
+    vt.log("AG-STUDIO", "Marketing", None, "campaign_created",
+           f"{c['campaign_id']} {c['product']}: \"{c['headline']}\"; checks {'passed' if passed else 'failed'}",
+           "draft" if passed else "blocked")
+    return c
+
+
+@app.get("/api/campaign/latest", dependencies=[Depends(guard)])
+def latest_campaign() -> dict:
+    b = _asset("campaigns/latest.json") if BUCKET else None
+    if not b or not b.exists():
+        raise HTTPException(404, "No campaign yet")
+    return json.loads(b.download_as_text())
+
+
+@app.post("/api/campaign/approve", dependencies=[Depends(guard)])
+def approve_campaign(body: CampaignApproveIn) -> dict:
+    b = _asset(f"campaigns/{body.campaign_id}.json")
+    if not b.exists():
+        raise HTTPException(404, "Unknown campaign")
+    c = json.loads(b.download_as_text())
+    if any(ch["ok"] is False for ch in c["checks"]):
+        raise HTTPException(409, "Checks failed: fix the copy before approval")
+    c["status"] = "approved"
+    for ch in c["checks"]:
+        if ch["ok"] is None:
+            ch.update(ok=True, detail="Approved by Helen Marsh")
+    _save_campaign(c)
+    vt.log("GOVERNANCE", "R-HELEN", None, "approve_campaign", f"{c['campaign_id']} {c['product']}", "approved")
+    return c
+
+
+@app.get("/campaign-img/{cid}.png")
+def campaign_image(cid: str):
+    if not BUCKET or not re.fullmatch(r"CMP-[0-9A-F]{6}", cid):
+        raise HTTPException(404, "Not available")
+    b = _asset(f"campaigns/{cid}.png")
+    if not b.exists():
+        raise HTTPException(404, "Not found")
+    return Response(b.download_as_bytes(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
 
 # ---------------------------------------------------------------- value tracker (BigQuery, live)
 

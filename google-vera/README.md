@@ -8,7 +8,7 @@ A working demo for a fictional European retail bank and wealth manager. Everythi
 |---|---|---|
 | Branch · Sarah | Branch colleague in Harrogate | An agent built with Google's Agent Development Kit on Gemini, grounded in BigQuery (EU). It finds the customer, shows the data signals, suggests one conversation (guidance, not advice) and books an advisor only with the customer's consent |
 | Advisor · Daniel | Wealth advisor | Meeting brief and options from BigQuery, and a suitability note saved as a draft until the advisor edits and approves it |
-| App and contact centre | Jordan (customer), Priya (contact centre) | The app agent checks a loyalty offer and books a callback; Agent Assist briefs Priya from the conversation |
+| App and contact centre | Marketing, Jordan (customer), Priya (contact centre) | Campaign studio: Gemini writes the offer copy, Nano Banana 2 makes the image, code adds the key facts from the product table and checks the claims, and the banner reaches the app only after Compliance approves. The app agent checks the loyalty offer and books a callback; Agent Assist briefs Priya from the conversation |
 | Governance · Helen | Head of Model Risk | Agent inventory across Gemini and Claude, approval of a citizen-built helper, Model Armor events, the compliance log and data residency |
 | Value tracker | CDO | Referrals, pipeline value, conversion and new money, live from BigQuery |
 
@@ -26,4 +26,4 @@ bash deploy/deploy.sh    # Cloud Run in London; prints the service URL
 
 Then open `jamestuttiett.uk/google-vera/`, press Setup, paste the URL and passcode, press Connect, then Create persona images (Nano Banana 2) and Reset demo.
 
-**Honest seams:** the governance screen reads the same facts as Agent Registry and Agent Observability but is this demo's own page; the colleague agents would be published into the Gemini Enterprise app in production; the demo calls Gemini through the global endpoint, and production would pin an EU endpoint. Persona images are AI-generated.
+**Honest seams:** the governance screen reads the same facts as Agent Registry and Agent Observability but is this demo's own page; the colleague agents would be published into the Gemini Enterprise app in production; the demo calls Gemini through the global endpoint, and production would pin an EU endpoint. Persona and campaign images are AI-generated with Nano Banana 2, carry Google's SynthID watermark and are labelled on screen.

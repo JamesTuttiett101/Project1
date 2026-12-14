@@ -79,6 +79,9 @@ AGENTS = [
     ("AG-TOM", "Branch opening checklist helper (built by Tom, branch champion)",
      "Gemini Enterprise (Workflow Builder)", "Gemini 3 Flash", "Tom Haigh, Harrogate", "pending",
      "Branch procedures only", "Low"),
+    ("AG-STUDIO", "Campaign studio: copy and imagery for approved offers", "Agent Platform (Gemini, Nano Banana 2)",
+     "Gemini 3 Flash + Nano Banana 2", "Head of Marketing", "approved",
+     "Product table and brand guide; no customer data", "Medium"),
 ]
 
 
