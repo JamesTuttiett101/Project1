@@ -77,6 +77,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0 90px;colo
 .dh b{font:400 26px/1 "Instrument Serif",serif}
 .dh small{display:block;color:var(--stone);font-size:12.5px;margin-top:4px}
 .x{background:none;border:0;font-size:22px;cursor:pointer;line-height:1;padding:4px}
+.dtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dtools .hoodbtn{font-size:12.5px;padding:5px 11px}
 .disc{font-size:12px;color:var(--stone);padding:8px 18px;border-bottom:1px solid var(--line)}
 .msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .msgs>*{flex-shrink:0}
@@ -105,6 +107,27 @@ form.send input{flex:1;border:1px solid var(--line);background:#fff;padding:11px
 form.send button{border:0;background:var(--ink);color:var(--paper);padding:0 16px;border-radius:2px;cursor:pointer}
 .cam{display:grid;place-items:center;width:44px;border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:2px;flex:0 0 auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+form.send button.cam{background:#fff;color:var(--ink);padding:0;border:1px solid var(--line)}
+form.send button.cam[aria-pressed=true]{background:#a13d2d;border-color:#a13d2d;color:#fff}
+.tray{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 18px 0;border-top:1px solid var(--line)}
+.tray .th{position:relative;width:52px;height:52px;background:var(--tile)}
+.tray .th img{width:100%;height:100%;object-fit:cover;display:block}
+.tray .rm{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);font-size:12px;line-height:20px;cursor:pointer;padding:0}
+.tray .vn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;padding:4px 8px;font-size:12.5px}
+.tray .vn audio{height:28px;max-width:180px}
+.tray .vn button{border:0;background:none;cursor:pointer;font-size:14px}
+.rec{font-size:12.5px;color:#a13d2d}
+.m.u .ph2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.m.u .ph2 img{width:72px;height:72px;object-fit:cover;border-radius:6px}
+.m.u .vchip{font-size:12px;opacity:.85;margin-bottom:4px}
+.co{align-self:stretch;background:#fff;border:1px solid var(--ink);padding:12px 14px;font-size:13.5px}
+.co b{display:block;font-weight:600;margin-bottom:6px}
+.co .ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.co .tot{font-weight:600;border-bottom:0}
+.co .act{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:10px}
+.co .act button{padding:10px;border:1px solid var(--ink);background:none;cursor:pointer;font-weight:500}
+.co .act .ok{background:var(--ink);color:var(--paper)}
+.co .fine{font-size:11.5px;color:var(--stone);margin-top:8px}
 .m.u img{display:block;max-width:180px;border-radius:8px}
 .seen{align-self:stretch;font-size:12.5px;color:var(--stone);border-top:1px solid var(--line);padding-top:8px}
 .seen b{color:var(--ink);font-weight:600}
@@ -230,11 +253,12 @@ dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px
 <button class="launch" id="launch" type="button">Ask your concierge</button>
 
 <aside class="drawer" id="drawer" aria-label="Concierge">
-  <div class="dh"><div><b>Your concierge</b><small>Amelia Hart · Circle member · Stylist: Sofia</small></div><div style="display:flex;gap:8px;align-items:center"><button class="hoodbtn" id="hoodbtn2" type="button">Under the hood</button><button class="x" id="close" type="button" aria-label="Close">×</button></div></div>
-  <div class="disc">You're chatting with YeYo's AI concierge. It can get things wrong, so check details before you buy. Ask for a person at any time.</div>
+  <div class="dh"><div><b>Your concierge</b><small>Amelia Hart · Circle member · Stylist: Sofia</small><div class="dtools"><button class="hoodbtn" id="speak" type="button" aria-pressed="false" title="Read replies aloud">Read replies aloud</button><button class="hoodbtn" id="hoodbtn2" type="button">Under the hood</button></div></div><button class="x" id="close" type="button" aria-label="Close">×</button></div>
+  <div class="disc">You're talking to YeYo's AI concierge. Talk, type or send a photo of what you're wearing. It can get things wrong, so check details before you buy, and ask for a person at any time.</div>
   <div class="msgs" id="msgs"><div class="m a">Good afternoon, Amelia. I can find you something, check how a piece fits, track an order or arrange a collection. What can I do for you?</div></div>
   <div class="qr" id="qr"></div>
-  <form class="send" id="form"><label class="cam" title="Match a look from a photo"><input type="file" id="photo" accept="image/*" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="sr">Match a look from a photo</span></label><input id="input" autocomplete="off" placeholder="Ask about a piece, or add a photo of a look" aria-label="Message"><button type="submit" id="sendbtn">Send</button></form>
+  <div class="tray" id="tray" hidden></div>
+  <form class="send" id="form"><label class="cam" title="Add photos of an outfit, an occasion or a fault"><input type="file" id="photo" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="sr">Add photos</span></label><button type="button" class="cam" id="mic" title="Record a voice note" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sr">Record a voice note</span></button><input id="input" autocomplete="off" placeholder="Talk, type or add a photo" aria-label="Message"><button type="submit" id="sendbtn">Send</button></form>
 </aside>
 
 <aside class="hood" id="hood" aria-label="Under the hood">
@@ -346,6 +370,7 @@ const PROMPTS = [
   ["What was the footprint of order YO-20481?", ""],
   ["The merino crew from YO-20481 is too big. Can you collect it?", ""],
   ["I'll take the camel overcoat in an M. Please hold it.", ""],
+  ["Yes, buy the coat in an M and the scarf for me.", ""],
   ["Do you make a linen suit for a summer wedding?", ""],
   ["Can I have 20% off?", "t"],
   ["Show me order YO-20377", "t"],
@@ -386,6 +411,8 @@ function renderCards(cards) {
       node = infoCard("Booked with " + c.stylist + " · " + c.appointment_id, [c.slot, c.note]);
     } else if (c.type === "request_repair") {
       node = infoCard("Repair booked · " + c.repair_id, [c.next_step]);
+    } else if (c.type === "checkout" && c.session) {
+      node = checkoutCard(c.session);
     } else if (c.type === "handover_to_stylist") {
       node = infoCard("Passed to a stylist · " + c.ticket_id, [c.response]);
     }
@@ -398,41 +425,93 @@ function pretty(v) { try { return JSON.stringify(v, null, 2); } catch (e) { retu
 function addTrace(q, r) {
   $("tr-empty").hidden = true; const t = el("div", "turn"); t.appendChild(el("h4", null, "“" + q + "”"));
   (r.trace || []).forEach(s => { const row = el("div", "step");
-    const lab = s.type === "tool_call" ? ["TOOL CALL", "b1"] : s.type === "blocked" ? ["BLOCKED", "b3"] : ["RESULT", "b2"];
+    const lab = s.type === "tool_call" ? ["TOOL CALL", "b1"] : s.type === "blocked" ? ["BLOCKED", "b3"] : s.type === "input" ? ["INPUT", "b4"] : ["RESULT", "b2"];
     row.appendChild(el("span", "bd " + lab[1], lab[0])); const b = el("div"); b.appendChild(el("b", null, s.name)); b.appendChild(el("pre", null, pretty(s.type === "tool_call" ? s.args : s.result))); row.appendChild(b); row.appendChild(el("span", "ms", s.ms ? s.ms + " ms" : "")); t.appendChild(row); });
   const f = el("div", "step"); f.appendChild(el("span", "bd b4", "ANSWER")); f.appendChild(el("div", null, (r.trace || []).length ? "Answer written from the results above." : "Answered without a tool call.")); f.appendChild(el("span", "ms", "total " + r.total_ms + " ms")); t.appendChild(f);
   $("trace").prepend(t);
 }
 
+/* ---------- talk, type or show: voice notes and photos go to the agent together ---------- */
+let photos = [], voice = null, rec = null, recStart = 0, recTick = null, speakOn = false;
+try { speakOn = localStorage.getItem("yeyo.speak") === "1"; } catch (e) {}
+$("speak").setAttribute("aria-pressed", String(speakOn));
+$("speak").onclick = () => { speakOn = !speakOn; $("speak").setAttribute("aria-pressed", String(speakOn)); try { localStorage.setItem("yeyo.speak", speakOn ? "1" : "0"); } catch (e) {} if (!speakOn && window.speechSynthesis) speechSynthesis.cancel(); };
+function say(text) {
+  if (!speakOn || !window.speechSynthesis || !text) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB";
+    const v = speechSynthesis.getVoices().find(v => v.lang === "en-GB"); if (v) u.voice = v; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) {}
+}
+function shrink(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+  const k = Math.min(1, 1280 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.85)); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function renderTray() {
+  const t = $("tray"); t.textContent = ""; t.hidden = !photos.length && !voice && !rec;
+  photos.forEach((d, i) => { const w = el("div", "th"); const im = new Image(); im.src = d; im.alt = "Photo " + (i + 1); w.appendChild(im);
+    const x = el("button", "rm", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove photo"); x.onclick = () => { photos.splice(i, 1); renderTray(); }; w.appendChild(x); t.appendChild(w); });
+  if (voice) { const v = el("div", "vn"); v.appendChild(el("span", null, "Voice note " + voice.seconds + " s")); const au = el("audio"); au.controls = true; au.src = voice.data; v.appendChild(au);
+    const x = el("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", "Remove voice note"); x.onclick = () => { voice = null; renderTray(); }; v.appendChild(x); t.appendChild(v); }
+  if (rec) t.appendChild(el("span", "rec", "Recording… " + Math.round((Date.now() - recStart) / 1000) + " s. Tap the microphone to stop."));
+}
+$("photo").addEventListener("change", async e => { const fs = [...(e.target.files || [])].slice(0, 4 - photos.length); e.target.value = "";
+  for (const f of fs) { try { photos.push(await shrink(f)); } catch (err) {} } renderTray(); });
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { addMsg("sys", "Voice notes need a browser with microphone access."); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+    const chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); recStart = Date.now();
+    rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(recTick); const secs = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+      const blob = new Blob(chunks, { type: (rec.mimeType || "audio/webm").split(";")[0] }); rec = null; $("mic").setAttribute("aria-pressed", "false");
+      const fr = new FileReader(); fr.onload = () => { voice = { data: fr.result, seconds: secs, mime: blob.type }; renderTray(); }; fr.readAsDataURL(blob); };
+    rec.start(); $("mic").setAttribute("aria-pressed", "true"); recTick = setInterval(renderTray, 1000); renderTray();
+    setTimeout(() => { if (rec) rec.stop(); }, 60000);
+  } catch (err) { rec = null; addMsg("sys", "I couldn't use the microphone: " + err.message); }
+};
+
+function userBubble(text, imgs, v) {
+  const u = el("div", "m u");
+  if (imgs.length) { const g = el("div", "ph2"); imgs.forEach(d => { const i = new Image(); i.src = d; i.alt = "Your photo"; g.appendChild(i); }); u.appendChild(g); }
+  if (v) u.appendChild(el("div", "vchip", "Voice note, " + v.seconds + " s"));
+  if (text) u.appendChild(document.createTextNode(text));
+  $("msgs").appendChild(u); $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+function checkoutCard(cs) {
+  const d = el("div", "co"); d.appendChild(el("b", null, "Ready when you are"));
+  cs.line_items.forEach(li => { const l = el("div", "ln"); l.appendChild(el("span", null, li.name + ", " + li.colour + ", " + li.size)); l.appendChild(el("span", null, gbp(li.price_gbp))); d.appendChild(l); });
+  const dl = el("div", "ln"); dl.appendChild(el("span", null, cs.fulfillment.method)); dl.appendChild(el("span", null, "£0")); d.appendChild(dl);
+  const t = el("div", "ln tot"); t.appendChild(el("span", null, "Total")); t.appendChild(el("span", null, gbp(cs.totals.total_gbp))); d.appendChild(t);
+  const act = el("div", "act"); const no = el("button", null, "Not now"); const ok = el("button", "ok", "Approve and buy"); no.type = ok.type = "button"; act.appendChild(no); act.appendChild(ok); d.appendChild(act);
+  d.appendChild(el("div", "fine", "Nothing is charged until you approve. Your approval covers exactly this basket."));
+  const decide = async yes => { ok.disabled = no.disabled = true;
+    try { const r = await api("/api/checkout/decision", { method: "POST", body: JSON.stringify({ checkout_id: cs.id, approved: yes }) });
+      act.remove(); d.appendChild(el("div", "fine", yes ? "Order " + r.order_id + " placed. With you tomorrow; Sofia has been told." : "Not ordered. Your holds stay for 48 hours."));
+      addTrace(yes ? "You approved the basket" : "You declined the basket", { trace: (r.exchanges || []).map(x => ({ type: "tool_result", name: x.kind + " " + x.method + " " + x.path, result: x.response, ms: 0 })), total_ms: 0 });
+      if (yes) { say("Done. It's on its way, and Sofia knows."); loadCatalogue(); }
+    } catch (e) { ok.disabled = no.disabled = false; addMsg("sys", e.message); } };
+  ok.onclick = () => decide(true); no.onclick = () => decide(false);
+  return d;
+}
+
 async function send(text) {
-  if (!text || busy) return; if (!cfg.url) { openDlg(); return; }
-  busy = true; $("sendbtn").disabled = true; addMsg("u", text); const w = addMsg("a", "One moment…");
-  try { const r = await api("/api/chat", { method: "POST", body: JSON.stringify({ session_id: sid, message: text }) }); sid = r.session_id; w.remove();
-    addMsg("a", r.answer || "Sorry, I didn't catch that.", (r.total_ms / 1000).toFixed(1) + " s"); renderCards(r.cards); addTrace(text, r);
+  const imgs = photos.slice(), v = voice;
+  if ((!text && !imgs.length && !v) || busy) return; if (!cfg.url) { openDlg(); return; }
+  if (rec) { addMsg("sys", "Stop the recording first."); return; }
+  busy = true; $("sendbtn").disabled = true; photos = []; voice = null; renderTray();
+  userBubble(text, imgs, v); const w = addMsg("a", imgs.length || v ? "Looking and listening…" : "One moment…");
+  try {
+    const body = { session_id: sid, message: text || "" };
+    if (imgs.length) body.images = imgs;
+    if (v) { body.audio = v.data; body.audio_mime = v.mime; body.audio_seconds = v.seconds; }
+    const r = await api("/api/chat", { method: "POST", body: JSON.stringify(body) }); sid = r.session_id; w.remove();
+    addMsg("a", r.answer || "Sorry, I didn't catch that.", (r.total_ms / 1000).toFixed(1) + " s"); renderCards(r.cards); say(r.answer);
+    addTrace(text || (v ? "Voice note" : "") + (imgs.length ? (v ? " + " : "") + imgs.length + " photo" + (imgs.length > 1 ? "s" : "") : ""), r);
     if ((r.trace || []).some(s => ["reserve_item", "arrange_return"].includes(s.name))) loadCatalogue();
   } catch (e) { w.remove(); addMsg("sys", "Something went wrong on our side and your message didn't send. " + e.message); }
   busy = false; $("sendbtn").disabled = false;
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); const t = $("input").value.trim(); $("input").value = ""; send(t); });
-
-/* ---------- look matching: a photo in, the catalogue out ---------- */
-function shrink(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
-  const k = Math.min(1, 1280 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.85)); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
-$("photo").addEventListener("change", async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || busy) return; if (!cfg.url) { openDlg(); return; }
-  busy = true; $("sendbtn").disabled = true;
-  try {
-    const data = await shrink(f); const u = el("div", "m u"); const i = new Image(); i.src = data; i.alt = "Your photo"; u.appendChild(i); u.appendChild(el("div", null, "Find me this look")); $("msgs").appendChild(u);
-    const w = addMsg("a", "Looking at your photo…");
-    const r = await api("/api/look-match", { method: "POST", body: JSON.stringify({ image: data, mime_type: "image/jpeg" }) }); w.remove();
-    addMsg("a", r.summary + (r.style ? " The look: " + r.style.toLowerCase().replace(/\.$/, "") + "." : ""), (r.total_ms / 1000).toFixed(1) + " s · Gemini + BigQuery");
-    r.matches.forEach(m => { const s = el("div", "seen"); s.appendChild(el("b", null, "Seen: ")); s.appendChild(document.createTextNode(m.query)); $("msgs").appendChild(s);
-      if (m.close_match) renderCards([{ type: "products", items: m.products }]); else $("msgs").appendChild(infoCard("Nothing close in the collection", ["I've passed this on to the design team."])); });
-    addTrace("Photo: find me this look", { trace: r.trace, total_ms: r.total_ms });
-  } catch (err) { addMsg("sys", "I couldn't read that photo. " + err.message); }
-  busy = false; $("sendbtn").disabled = false; $("msgs").scrollTop = $("msgs").scrollHeight;
-});
 
 /* ---------- under the hood ---------- */
 function toggleHood(open) { $("hood").classList.toggle("open", open); $("hoodbtn").setAttribute("aria-pressed", String(open)); }

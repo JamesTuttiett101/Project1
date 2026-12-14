@@ -125,15 +125,40 @@ def _short(v: Any, n: int = 700) -> Any:
     return v if len(s) <= n else s[:n] + " …"
 
 
+def _media_parts(body: "ChatIn") -> tuple[list, dict]:
+    """Photos and a voice note, as parts Gemini reads natively alongside the text."""
+    parts, seen = [], {}
+    imgs = (body.images or [])[:4]
+    for d in imgs:
+        mime = d[5:d.index(";")] if d.startswith("data:") else "image/jpeg"
+        raw = base64.b64decode(d.split(",", 1)[1] if d.startswith("data:") else d)
+        if len(raw) > 7_000_000:
+            raise HTTPException(413, "Each photo must be under 7 MB")
+        parts.append(types.Part.from_bytes(data=raw, mime_type=mime))
+    if imgs:
+        seen["photos"] = len(imgs)
+    if body.audio:
+        a = body.audio
+        mime = (a[5:a.index(";")] if a.startswith("data:") else body.audio_mime).split(";")[0]
+        raw = base64.b64decode(a.split(",", 1)[1] if a.startswith("data:") else a)
+        if len(raw) > 10_000_000:
+            raise HTTPException(413, "Voice notes must be under 10 MB")
+        parts.append(types.Part.from_bytes(data=raw, mime_type=mime))
+        seen["voice_note"] = f"{body.audio_seconds or '?'} s, {mime}"
+    return parts, seen
+
+
 async def _run(runner: Runner, sessions: InMemorySessionService, app_name: str, sid: str | None,
-               text: str, state: dict | None = None) -> dict:
+               text: str, state: dict | None = None, media: list | None = None, seen: dict | None = None) -> dict:
     sid = sid or uuid.uuid4().hex
     if await sessions.get_session(app_name=app_name, user_id="demo", session_id=sid) is None:
         await sessions.create_session(app_name=app_name, user_id="demo", session_id=sid, state=state or {})
     trace, answer, cards = [], [], []
+    if seen:
+        trace.append({"type": "input", "name": "Sent to Gemini with the message", "result": seen, "ms": 0})
     t0 = last = time.perf_counter()
     async for ev in runner.run_async(user_id="demo", session_id=sid,
-                                     new_message=types.Content(role="user", parts=[types.Part(text=text)]),
+                                     new_message=types.Content(role="user", parts=[types.Part(text=text)] + (media or [])),
                                      state_delta={"last_guardrail": None}):
         now = time.perf_counter()
         ms, last = round((now - last) * 1000), now
@@ -159,7 +184,7 @@ async def _run(runner: Runner, sessions: InMemorySessionService, app_name: str, 
 
 def _card(tool: str, resp: dict) -> dict | None:
     """Structured cards for the storefront chat, built from tool results."""
-    if resp.get("status") != "ok":
+    if resp.get("status") not in ("ok", "awaiting_member_approval"):
         return None
     if tool == "search_products":
         return {"type": "products", "items": resp.get("products", [])[:3]}
@@ -167,6 +192,11 @@ def _card(tool: str, resp: dict) -> dict | None:
         return {"type": "pairs", "items": resp["products"][:2]}
     if tool == "get_order_status":
         return {"type": "order", "order": resp.get("order"), "items": resp.get("items")}
+    if tool == "prepare_checkout" and resp.get("status") == "awaiting_member_approval":
+        cs = ucp.create_session(ucp.CreateSession(
+            line_items=[ucp.Line(product_id=li["product_id"], size=li["size"]) for li in resp["line_items"]],
+            buyer={"email": resp.get("member_email", "")}, agent={"name": "YeYo concierge"}))
+        return {"type": "checkout", "session": cs}
     if tool in ("fit_advice", "impact_receipt"):
         return {"type": tool, **{k: v for k, v in resp.items() if k != "status"}}
     if tool in ("arrange_return", "reserve_item", "book_appointment", "request_repair", "handover_to_stylist"):
@@ -176,7 +206,21 @@ def _card(tool: str, resp: dict) -> dict | None:
 
 class ChatIn(BaseModel):
     session_id: str | None = None
-    message: str
+    message: str = ""
+    images: list[str] = []          # data URLs
+    audio: str | None = None        # data URL of a voice note
+    audio_mime: str = "audio/webm"
+    audio_seconds: float | None = None
+
+
+def _text_for(body: ChatIn) -> str:
+    text = body.message.strip()[:2000]
+    if not text and not body.images and not body.audio:
+        raise HTTPException(400, "Empty message")
+    if not text:
+        text = ("(Voice note attached; listen to it.)" if body.audio else "") + \
+               (" (Photo attached; look at it.)" if body.images else "")
+    return text.strip()
 
 
 shop_sessions = InMemorySessionService()
@@ -185,10 +229,9 @@ shop_runner = Runner(app_name="yeyo", agent=root_agent, session_service=shop_ses
 
 @app.post("/api/chat", dependencies=[Depends(guard)])
 async def chat(body: ChatIn) -> dict:
-    text = body.message.strip()[:2000]
-    if not text:
-        raise HTTPException(400, "Empty message")
-    out = await _run(shop_runner, shop_sessions, "yeyo", body.session_id, text, {"member_id": MEMBER})
+    text = _text_for(body)
+    media, seen = _media_parts(body)
+    out = await _run(shop_runner, shop_sessions, "yeyo", body.session_id, text, {"member_id": MEMBER}, media, seen)
     out.pop("state", None)
     return out
 
@@ -263,13 +306,12 @@ pa_runner = Runner(app_name="personal", agent=pa.personal_agent, session_service
 
 @app.post("/api/personal/chat", dependencies=[Depends(guard)])
 async def personal_chat(body: ChatIn) -> dict:
-    text = body.message.strip()[:2000]
-    if not text:
-        raise HTTPException(400, "Empty message")
+    text = _text_for(body)
+    media, seen = _media_parts(body)
     log: list = []
     token = pa.EXCHANGES.set(log)
     try:
-        out = await _run(pa_runner, pa_sessions, "personal", body.session_id, text)
+        out = await _run(pa_runner, pa_sessions, "personal", body.session_id, text, None, media, seen)
     finally:
         pa.EXCHANGES.reset(token)
     pending = out["state"].get("pending_checkout")
@@ -284,6 +326,7 @@ class Decision(BaseModel):
     approved: bool
 
 
+@app.post("/api/checkout/decision", dependencies=[Depends(guard)])
 @app.post("/api/personal/decision", dependencies=[Depends(guard)])
 def personal_decision(body: Decision) -> dict:
     """The owner taps Approve or Decline on their phone. Approval returns a signed

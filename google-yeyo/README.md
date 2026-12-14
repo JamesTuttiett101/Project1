@@ -6,7 +6,7 @@ A working demo for an early sales meeting with **YeYo**, a fictional online-only
 |---|---|
 | **Head of Engineering** | A Gemini agent choosing from 13 tools at run time, real tool calls into BigQuery, house rules in code it can't talk its way past, Model Armor on the way in and out, and a trace with every call and its latency |
 | **Chief Data Officer** | Retrieval inside BigQuery (no copy of the data elsewhere); a new product launched and found in seconds; and what the data says across all members: unmet demand, fit-driven returns, and the value of each channel |
-| **VP Marketing & Digital** | Fit advice that stops returns before they happen, impact receipts, a considered upsell learned from what members buy together, look matching from a photo, and a campaign from one product record: Nano Banana 2, Nano Banana Pro, Veo |
+| **VP Marketing & Digital** | Talk, type or show: a voice note and photos of an outfit go to Gemini together, and the reply explains why a piece works, adds one pairing, and buys only after an on-screen approval. Fit advice that stops returns before they happen, impact receipts, a considered upsell learned from what members buy together, look matching from a photo, and a campaign from one product record: Nano Banana 2, Nano Banana Pro, Veo |
 | **Everyone (finale)** | A client's personal agent (the role Gemini Spark, Muse, dots or Instinct play) shopping YeYo over the A2A protocol and a UCP-style checkout, with the member approving on her phone |
 
 ## The pages (on jamestuttiett.uk/google-yeyo/)

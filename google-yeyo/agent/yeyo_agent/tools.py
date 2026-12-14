@@ -375,6 +375,38 @@ def request_repair(product_id: int, issue: str, tool_context: ToolContext) -> di
     return {"status": "ok", "repair_id": ref, "next_step": "A prepaid label is on its way by email."}
 
 
+def prepare_checkout(product_ids: list[int], sizes: list[str], tool_context: ToolContext) -> dict:
+    """Prepares an order for the signed-in member to approve. Nothing is bought
+    until the member taps Approve on their own screen.
+
+    Use only after the member has clearly said yes ("buy it", "go ahead",
+    "get me both"). List the pieces and sizes in the same order.
+
+    Args:
+        product_ids: The YeYo product IDs to buy.
+        sizes: The size for each piece, in the same order.
+
+    Returns:
+        The basket with prices, delivery and total, awaiting the member's approval.
+    """
+    lines, total = [], 0.0
+    for pid, size in zip(product_ids, sizes):
+        r = _rows(f"""SELECT p.product_id, p.name, p.colour, p.price_gbp, IFNULL(s.units, 0) AS units
+                      FROM `{DATASET}.products` p LEFT JOIN `{DATASET}.stock` s
+                        ON s.product_id = p.product_id AND s.size = @s
+                      WHERE p.product_id = @p""", [P("p", "INT64", int(pid)), P("s", "STRING", size)])
+        if not r:
+            return {"status": "not_found", "product_id": pid}
+        row = r[0]
+        lines.append({"product_id": int(pid), "name": row["name"], "colour": row["colour"], "size": size,
+                      "price_gbp": float(row["price_gbp"]), "in_stock": int(row["units"]) > 0})
+        total += float(row["price_gbp"])
+    m = _rows(f"SELECT email FROM `{DATASET}.members` WHERE member_id = @m", [P("m", "STRING", _member(tool_context))])
+    return {"status": "awaiting_member_approval", "member_email": m[0]["email"] if m else "",
+            "line_items": lines, "delivery": "Complimentary next-day delivery", "total_gbp": total,
+            "note": "The member approves on screen. Tell them the total and that nothing is charged until they approve."}
+
+
 def handover_to_stylist(reason: str, tool_context: ToolContext) -> dict:
     """Passes the conversation to a human stylist, with the full context.
 
@@ -413,5 +445,5 @@ def reserve_for_member(member_email: str, product_id: int, size: str) -> dict:
 
 
 SHOPPER_TOOLS = [search_products, product_details, check_availability, fit_advice, pairs_well_with, my_profile, get_order_status,
-                 impact_receipt, arrange_return, reserve_item, book_appointment, request_repair, handover_to_stylist]
+                 impact_receipt, arrange_return, reserve_item, prepare_checkout, book_appointment, request_repair, handover_to_stylist]
 AGENT_TOOLS = [search_products, product_details, check_availability, fit_advice, pairs_well_with, reserve_for_member]

@@ -145,6 +145,18 @@ def enforce_policy(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
             return _block(tool_context, "Collections run on weekdays within the next 14 days.",
                           "Couriers collect on weekdays in the next two weeks. Which day suits you?")
 
+    if name == "prepare_checkout":
+        pids, sizes = list(args.get("product_ids") or []), list(args.get("sizes") or [])
+        if not pids or len(pids) != len(sizes):
+            return _block(tool_context, "Each piece needs a size.", "Which size would you like for each piece?")
+        if len(pids) > 4:
+            return _block(tool_context, "At most four pieces per concierge order.",
+                          "I can put up to four pieces through at once. Shall I pass the rest to your stylist?")
+        for pid, size in zip(pids, sizes):
+            if tools.units(int(pid), str(size)) <= 0:
+                return _block(tool_context, "Only pieces in stock can be ordered.",
+                              "One of those has just sold out in your size. Shall I find the nearest alternative?")
+
     if name in ("reserve_item", "reserve_for_member"):
         pid, size = int(args.get("product_id", 0)), str(args.get("size", ""))
         if name == "reserve_for_member":

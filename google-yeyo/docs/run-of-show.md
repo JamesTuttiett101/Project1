@@ -17,16 +17,14 @@
 
 ## Moment 1: Marketing and Digital Experience (about 4 minutes)
 
-1. Open the concierge. **"Something warm for a work week in Paris in January."**
-   Product cards in Amelia's size, from BigQuery, with live stock.
-2. **"Will the camel overcoat fit me in a small?"**
-   Fit advice from returns: *runs small; members usually size up.* "This is the data stopping a return before it happens. Returns are the biggest cost in online fashion."
-3. **"I'll take the camel overcoat in an M. Please hold it."**
-   A 48-hour hold, then one considered suggestion: *members who buy the overcoat often add the cashmere scarf.* Once, never pushy.
-4. **Camera button:** upload a street-style photo. Gemini reads the look and matches each piece to the catalogue; anything YeYo doesn't make is logged.
-5. Campaign tab: show the image, the two Nano Banana Pro edits and the Veo film.
+1. Open the concierge and switch on **Read replies aloud**.
+2. Add a photo of the outfit you're wearing (or a prepared one), tap the microphone and say: **"This is what I'm wearing to a client dinner in Paris on Thursday. It'll be cold. What coat works with it?"** Send.
+   Gemini hears and sees both. The reply says back the occasion, picks one coat with two or three reasons tied to the photo (colour, length, fabric), adds the fit line from returns data (*runs small; take an M*), and offers one finishing piece with how often members buy the two together. Then it asks one question.
+3. Say or type: **"Yes, buy the coat in an M and the scarf for me."**
+   The concierge prepares the basket; a card shows the total. **Approve and buy**. The order goes through only now.
+4. Campaign tab: the image, the two Nano Banana Pro edits and the Veo film, all from one product record.
 
-**The line:** "Your concierge sells like your best stylist: the right size first time, one good suggestion, and campaigns made from the same product record."
+**The line:** "This is how people will shop: talk, show, decide. The concierge sells like your best stylist, gets the size right first time, suggests one thing that genuinely fits, and never buys without a yes."
 
 ## Moment 2: Chief Data Officer (about 4 minutes)
 
@@ -54,7 +52,7 @@ In the concierge, with Agent trace open beside it:
 
 ## Finale: agent-to-agent commerce (about 3 minutes)
 
-Switch to `agents/`. On Amelia's phone: **"I'm in Paris for work next week and need a warm coat. Find one at YeYo in my size, under £500, hold it and get it ready to buy."**
+Switch to `agents/`. On Amelia's phone, add a photo, record a voice note, or tap the first suggestion: **"This is what I'm wearing to a client dinner in Paris on Thursday. Find me a coat from YeYo that works with it, my size, under £500, and get it ready to buy."** The personal agent sees the photo and describes it to YeYo's concierge, because the concierge can't see it.
 Walk the middle column: manifest, agent card, the A2A message to YeYo's concierge, the checkout session. Amelia approves on her phone. The order lands; refresh the stylists' view and point at the agent channel.
 
 **The line:** "Personal agents are already shopping for people: Spark, Muse, dots, Instinct. Don't let the agent become your customer. Make it a channel to your client, on your terms."

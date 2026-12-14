@@ -42,6 +42,17 @@ h2{font:400 22px/1.1 "Instrument Serif",serif;margin:0 0 8px}
 form{display:flex;gap:8px;padding:10px 12px 14px;background:#fff}
 form input{flex:1;border:1px solid #dcdce1;border-radius:999px;padding:10px 14px;font-size:16px}
 form button{border:0;background:#2b5cd6;color:#fff;border-radius:999px;padding:0 16px;cursor:pointer}
+form .ib{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #dcdce1;background:#fff;color:#16171a;cursor:pointer;padding:0;flex:0 0 auto;align-self:center}
+#mic[aria-pressed=true]{background:#c0392b;border-color:#c0392b;color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 12px 0;background:#fff}
+.tray .th{position:relative;width:46px;height:46px}.tray .th img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.tray .rm{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#16171a;color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer}
+.tray .vn{font-size:12px;border:1px solid #dcdce1;border-radius:999px;padding:4px 10px;display:flex;gap:6px;align-items:center}
+.tray .vn button{border:0;background:none;cursor:pointer;padding:0}
+.tray .rec{font-size:12px;color:#c0392b}
+.m.u .ph2{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}.m.u .ph2 img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.m.u .vchip{font-size:12px;opacity:.85;margin-bottom:3px}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #0002;padding:18px 18px 22px;transform:translateY(105%);transition:transform .25s ease;visibility:hidden}
 .sheet.open{transform:none;visibility:visible}
 .sheet h3{margin:0 0 2px;font-size:15px}
@@ -117,7 +128,8 @@ dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px
       <div class="ph"><b>Personal agent</b><small>Acting for Amelia Hart · stands in for Spark, Muse, dots or Instinct</small></div>
       <div class="msgs" id="msgs"><div class="m a">Hi Amelia. What can I sort out for you?</div></div>
       <div class="chips" id="chips"></div>
-      <form id="form"><input id="input" autocomplete="off" placeholder="Message your agent" aria-label="Message your agent"><button id="sendbtn" type="submit">Send</button></form>
+      <div class="tray" id="tray" hidden></div>
+      <form id="form"><label class="ib" title="Add photos"><input type="file" id="photo" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="sr">Add photos</span></label><button type="button" class="ib" id="mic" aria-pressed="false" title="Voice note"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sr">Record a voice note</span></button><input id="input" autocomplete="off" placeholder="Message your agent" aria-label="Message your agent"><button id="sendbtn" type="submit">Send</button></form>
       <div class="sheet" id="sheet" aria-live="polite">
         <h3>YeYo is asking for your approval</h3>
         <div class="who" id="sheetwho">Requested by your personal agent</div>
@@ -178,7 +190,7 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(b.detail || ("HTTP " + r.status)); return b;
 }
 
-const PROMPTS = ["I'm in Paris for work next week and need a warm coat. Find one at YeYo in my size, under £500, hold it and get it ready to buy.",
+const PROMPTS = ["This is what I'm wearing to a client dinner in Paris on Thursday. Find me a coat from YeYo that works with it, my size, under £500, and get it ready to buy.", "I'm in Paris for work next week and need a warm coat. Find one at YeYo in my size, under £500, hold it and get it ready to buy.",
   "Something cashmere from YeYo for the flight, my size.", "What does YeYo have that pairs with the coat?"];
 function chips() { const c = $("chips"); c.textContent = ""; PROMPTS.forEach(p => { const b = el("button", "chip", p.length > 46 ? p.slice(0, 44) + "…" : p); b.type = "button"; b.title = p; b.onclick = () => { $("input").value = p; $("input").focus(); }; c.appendChild(b); }); }
 function msg(kind, text, meta) { const m = el("div", "m " + kind, text); if (meta) m.appendChild(el("span", "meta", meta)); $("msgs").appendChild(m); $("msgs").scrollTop = $("msgs").scrollHeight; return m; }
@@ -218,11 +230,40 @@ async function decide(ok) {
 }
 $("approve").onclick = () => decide(true); $("decline").onclick = () => decide(false);
 
+let photos = [], voice = null, rec = null, recStart = 0, recTick = null;
+function shrink(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+  const k = Math.min(1, 1280 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.85)); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function renderTray() { const t = $("tray"); t.textContent = ""; t.hidden = !photos.length && !voice && !rec;
+  photos.forEach((d, i) => { const w = el("div", "th"); const im = new Image(); im.src = d; im.alt = "Photo"; w.appendChild(im); const x = el("button", "rm", "×"); x.type = "button"; x.onclick = () => { photos.splice(i, 1); renderTray(); }; w.appendChild(x); t.appendChild(w); });
+  if (voice) { const v = el("div", "vn"); v.appendChild(el("span", null, "Voice note " + voice.seconds + " s")); const x = el("button", null, "×"); x.type = "button"; x.onclick = () => { voice = null; renderTray(); }; v.appendChild(x); t.appendChild(v); }
+  if (rec) t.appendChild(el("span", "rec", "Recording… " + Math.round((Date.now() - recStart) / 1000) + " s"));
+}
+$("photo").addEventListener("change", async e => { const fs = [...(e.target.files || [])].slice(0, 4 - photos.length); e.target.value = ""; for (const f of fs) { try { photos.push(await shrink(f)); } catch (err) {} } renderTray(); });
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { msg("sys", "Voice notes need a browser with microphone access."); return; }
+  try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+    const chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); recStart = Date.now();
+    rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(recTick); const secs = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+      const blob = new Blob(chunks, { type: (rec.mimeType || "audio/webm").split(";")[0] }); rec = null; $("mic").setAttribute("aria-pressed", "false");
+      const fr = new FileReader(); fr.onload = () => { voice = { data: fr.result, seconds: secs, mime: blob.type }; renderTray(); }; fr.readAsDataURL(blob); };
+    rec.start(); $("mic").setAttribute("aria-pressed", "true"); recTick = setInterval(renderTray, 1000); renderTray(); setTimeout(() => { if (rec) rec.stop(); }, 60000);
+  } catch (err) { rec = null; msg("sys", "I couldn't use the microphone: " + err.message); }
+};
 $("form").addEventListener("submit", async e => {
-  e.preventDefault(); const q = $("input").value.trim(); if (!q || busy) return; if (!cfg.url) { openDlg(); return; }
-  busy = true; $("sendbtn").disabled = true; $("input").value = ""; msg("u", q); const w = msg("a", "On it. Talking to YeYo…");
-  try { const r = await api("/api/personal/chat", { method: "POST", body: JSON.stringify({ session_id: sid, message: q }) }); sid = r.session_id; w.remove();
-    msg("a", r.answer || "Done.", (r.total_ms / 1000).toFixed(1) + " s"); addTurn("“" + q + "”", r.exchanges, r.trace);
+  e.preventDefault(); const q = $("input").value.trim(); const imgs = photos.slice(), v = voice;
+  if ((!q && !imgs.length && !v) || busy) return; if (!cfg.url) { openDlg(); return; } if (rec) { msg("sys", "Stop the recording first."); return; }
+  busy = true; $("sendbtn").disabled = true; $("input").value = ""; photos = []; voice = null; renderTray();
+  const u = el("div", "m u"); if (imgs.length) { const g = el("div", "ph2"); imgs.forEach(d => { const i = new Image(); i.src = d; i.alt = "Photo"; g.appendChild(i); }); u.appendChild(g); }
+  if (v) u.appendChild(el("div", "vchip", "Voice note, " + v.seconds + " s")); if (q) u.appendChild(document.createTextNode(q)); $("msgs").appendChild(u);
+  const w = msg("a", "On it. Talking to YeYo…");
+  try { const body = { session_id: sid, message: q || "" }; if (imgs.length) body.images = imgs; if (v) { body.audio = v.data; body.audio_mime = v.mime; body.audio_seconds = v.seconds; }
+    const r = await api("/api/personal/chat", { method: "POST", body: JSON.stringify(body) }); sid = r.session_id; w.remove();
+    const label = q ? "“" + q + "”" : (v ? "Voice note" : "") + (imgs.length ? (v ? " + " : "") + imgs.length + " photo" + (imgs.length > 1 ? "s" : "") : "");
+    msg("a", r.answer || "Done.", (r.total_ms / 1000).toFixed(1) + " s"); addTurn(label, r.exchanges, r.trace);
     if (r.checkout && r.checkout.status === "requires_buyer_consent") showSheet(r.checkout);
     loadFeed();
   } catch (err) { w.remove(); msg("sys", "Error: " + err.message); }
