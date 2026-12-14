@@ -245,7 +245,8 @@ STUDIO_AGENT = {"agent_id": "AG-STUDIO", "name": "Campaign studio: copy and imag
                 "layer": "Agent Platform (Gemini, Nano Banana 2)", "model": "Gemini 3 Flash + Nano Banana 2",
                 "owner": "Head of Marketing", "status": "approved",
                 "data_scope": "Product table and brand guide; no customer data", "risk_tier": "Medium",
-                "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh"}
+                "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh",
+                "eu_ai_act": "Limited risk: AI images labelled", "mrm_ref": "MRM-26-020"}
 
 
 def _asset(path: str):
@@ -471,6 +472,23 @@ def approve_agent(body: AgentIn) -> dict:
              [vt.P("a", "STRING", body.agent_id)])
     vt.log("GOVERNANCE", "R-HELEN", None, "approve_agent", body.agent_id, "approved")
     return {"status": "approved", "agent_id": body.agent_id}
+
+
+@app.get("/api/audit", dependencies=[Depends(guard)])
+def audit_pack() -> dict:
+    """Evidence pack for Model Risk and DORA reviews: inventory, controls, residency and the full recent log."""
+    d = DATASET
+    g = governance()
+    log = vt._clean(vt._rows(f"""SELECT l.`at`, l.agent, l.actor, l.customer_id, l.action, l.detail, l.outcome
+                                 FROM `{d}.compliance_log` l ORDER BY l.`at` DESC LIMIT 500"""))
+    return {"title": "Vera Financial: AI audit pack (synthetic demo data)",
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "controls": ["Model Armor screens every prompt and answer",
+                         "Bank rules run in code before any tool acts: least privilege, care first, consent",
+                         "Advisors approve every suitability note; credit decisions stay human",
+                         "Every suggestion, booking, block and approval is logged in BigQuery (EU)"],
+            "residency": g["residency"], "inventory": g["agents"], "security_events": g["security"],
+            "compliance_log": log}
 
 
 @app.post("/api/reset", dependencies=[Depends(guard)])

@@ -82,7 +82,24 @@ AGENTS = [
     ("AG-STUDIO", "Campaign studio: copy and imagery for approved offers", "Agent Platform (Gemini, Nano Banana 2)",
      "Gemini 3 Flash + Nano Banana 2", "Head of Marketing", "approved",
      "Product table and brand guide; no customer data", "Medium"),
+    # what runs outside the platform today, moving across
+    ("AG-OAI-POLICY", "Compliance and lending policy Q&A (IT pilot)", "Outside the platform today",
+     "OpenAI model", "Head of IT", "migrating", "Policy documents, approved separately", "Low"),
+    ("AG-OAI-HQ", "HQ productivity licences, a few hundred seats", "Outside the platform today",
+     "OpenAI model", "Head of HQ Operations", "migrating", "Whatever staff paste in; no central log", "Medium"),
+    # wave 3, designed now for the EU AI Act
+    ("AG-LEND", "Lending application assist (wave 3)", "Gemini Enterprise for CX",
+     "Gemini 3 Flash", "Head of Lending", "planned", "Applicant's own data; no credit decision", "High"),
 ]
+EU_AI_ACT = {
+    "AG-BRANCH": "Minimal risk: colleague tool", "AG-ADVISOR": "Minimal risk: advisor decides",
+    "AG-APP": "Limited risk: customers told it's AI", "AG-ASSIST": "Minimal risk: colleague tool",
+    "AG-FAQ": "Limited risk: customers told it's AI", "AG-POLICY": "Minimal risk", "AG-DATA": "Minimal risk",
+    "AG-TOM": "Minimal risk", "AG-STUDIO": "Limited risk: AI images labelled",
+    "AG-OAI-POLICY": "Not yet assessed centrally", "AG-OAI-HQ": "Not yet assessed centrally",
+    "AG-LEND": "High-risk area: helps complete applications; credit decision stays human",
+}
+MRM_REF = {a[0]: f"MRM-26-{i + 11:03d}" for i, a in enumerate(AGENTS) if a[5] in ("approved", "pending")}
 
 
 def people(first_pool):
@@ -337,7 +354,8 @@ def build():
                                                                                                "booked"])})
 
     agents = [{"agent_id": a, "name": n, "layer": l, "model": m, "owner": o, "status": s, "data_scope": d,
-               "risk_tier": t, "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh" if s == "approved" else None}
+               "risk_tier": t, "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh" if s == "approved" else None,
+               "eu_ai_act": EU_AI_ACT.get(a), "mrm_ref": MRM_REF.get(a)}
               for a, n, l, m, o, s, d, t in AGENTS]
     products = [{"product_id": p[0], "name": p[1], "family": p[2], "advice_required": p[3], "rate_or_fee": p[4],
                  "minimum_gbp": p[5], "summary": p[6]} for p in PRODUCTS]
@@ -372,7 +390,8 @@ def schema():
         "compliance_log": S(log_id="STRING", at="TIMESTAMP", agent="STRING", actor="STRING", customer_id="STRING",
                             action="STRING", detail="STRING", outcome="STRING"),
         "agents": S(agent_id="STRING", name="STRING", layer="STRING", model="STRING", owner="STRING",
-                    status="STRING", data_scope="STRING", risk_tier="STRING", region="STRING", approved_by="STRING"),
+                    status="STRING", data_scope="STRING", risk_tier="STRING", region="STRING", approved_by="STRING",
+                    eu_ai_act="STRING", mrm_ref="STRING"),
         "appointments": S(appointment_id="STRING", customer_id="STRING", advisor_id="STRING", slot="STRING",
                           reason="STRING", created_at="TIMESTAMP"),
         "suitability_notes": S(note_id="STRING", customer_id="STRING", advisor_id="STRING", created_at="TIMESTAMP",
