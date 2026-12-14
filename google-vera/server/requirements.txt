@@ -5,3 +5,4 @@ google-cloud-modelarmor>=0.2
 google-cloud-storage>=2.16
 fastapi>=0.115
 uvicorn[standard]>=0.30
+anthropic[vertex]>=0.70

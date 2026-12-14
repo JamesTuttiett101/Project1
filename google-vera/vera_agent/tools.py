@@ -176,6 +176,17 @@ def suggest_conversation(customer_id: str, tool_context: ToolContext) -> dict:
             "advisor_needed": True,
             "estimated_idle_gbp": round(idle, -2),
         }
+    elif "mortgage_fix_ending" in sigs:
+        suggestion = {
+            "conversation": "Mortgage review with a mortgage adviser",
+            "why": [sigs["mortgage_fix_ending"]["detail"],
+                    "Moving to the standard variable rate would usually raise the monthly payment"],
+            "you_can_say": (f"{first}, I can see your fixed rate ends in a few weeks. Would it help to book a chat "
+                            "with our mortgage adviser so you can look at your options before it does? "
+                            "There's no obligation."),
+            "do_not_say": "Do not quote a new rate or say which deal she should take. Only the adviser can.",
+            "advisor_needed": True, "specialist": "Mortgage adviser",
+        }
     elif "transfers_to_other_bank" in sigs:
         suggestion = {"conversation": "Savings rate check", "why": [sigs["transfers_to_other_bank"]["detail"]],
                       "you_can_say": "Would it help if I showed you our current savings rates?",
@@ -185,6 +196,7 @@ def suggest_conversation(customer_id: str, tool_context: ToolContext) -> dict:
                       "you_can_say": "Is there anything else I can help with today?", "do_not_say": "",
                       "advisor_needed": False}
     suggestion["why"] = [w for w in suggestion["why"] if w]
+    tool_context.state[f"family_{customer_id}"] = "mortgage" if suggestion.get("specialist") else "investments"
     log("AG-BRANCH", tool_context.state.get("colleague_id"), customer_id, "suggest_conversation",
         suggestion["conversation"], "suggested")
     return {"status": "ok", "customer_id": customer_id, **suggestion,
@@ -203,23 +215,66 @@ def book_advisor(customer_id: str, reason: str, customer_agreed: bool, tool_cont
         The referral and appointment, with the advisor and time.
     """
     slot_day = dt.date.today() + dt.timedelta(days=2 if dt.date.today().weekday() < 3 else 4)
-    slot = f"{slot_day:%A %-d %B}, 10:30, Harrogate branch"
+    family = tool_context.state.get(f"family_{customer_id}") or (
+        "mortgage" if "mortgage" in reason.lower() else "investments")
+    adviser_id, adviser = ("M-OWEN", "Owen Clarke, mortgage adviser") if family == "mortgage" else (
+        "A-DANIEL", "Daniel Hughes")
+    slot = f"{slot_day:%A %-d %B}, {'14:00' if family == 'mortgage' else '10:30'}, Harrogate branch"
     ref = _ref("RF")
     _insert("referrals", {"referral_id": ref, "created_at": _now(), "customer_id": customer_id,
                           "colleague_id": tool_context.state.get("colleague_id"),
                           "branch_id": tool_context.state.get("branch_id", "B001"), "channel": "branch",
-                          "reason": reason, "product_family": "investments", "status": "booked",
-                          "invested_gbp": None, "advisor_id": "A-DANIEL", "outcome_at": None})
-    _insert("appointments", {"appointment_id": _ref("AP"), "customer_id": customer_id, "advisor_id": "A-DANIEL",
+                          "reason": reason, "product_family": family, "status": "booked",
+                          "invested_gbp": None, "advisor_id": adviser_id, "outcome_at": None})
+    _insert("appointments", {"appointment_id": _ref("AP"), "customer_id": customer_id, "advisor_id": adviser_id,
                              "slot": slot, "reason": reason, "created_at": _now()})
     log("AG-BRANCH", tool_context.state.get("colleague_id"), customer_id, "book_advisor",
         f"{reason}; customer agreed; {slot}", "booked")
-    return {"status": "ok", "referral_id": ref, "advisor": "Daniel Hughes", "slot": slot,
-            "next": "Daniel's copilot will prepare the meeting brief."}
+    return {"status": "ok", "referral_id": ref, "advisor": adviser, "slot": slot,
+            "next": "The adviser gets a brief before the meeting." if family == "mortgage"
+            else "Daniel's copilot will prepare the meeting brief."}
+
+
+CARE_ROUTES = {
+    "third_party_pressure": {
+        "team": "Customer protection team, with the support team",
+        "you_can_say": "Before we send anything, I'd like you to have a quick chat with a colleague of mine, just "
+                       "the two of you. It's something we do for larger payments, to keep your money safe.",
+        "do_now": ["Hold the payment until the protection check is done",
+                   "Speak to the customer on her own, away from the relative",
+                   "Use the Banking Protocol and call the police if you think a scam is in progress"]},
+    "low_financial_capability": {
+        "team": "Customer support team, at her pace",
+        "you_can_say": "There's no rush to decide anything about this money. Would it help to sit down with one of "
+                       "our support team, at your own pace, and talk about keeping it safe first?",
+        "do_now": ["No product conversation today",
+                   "Mention free, impartial guidance from MoneyHelper",
+                   "Explain how investment scams on social media usually work",
+                   "An advisor only later, and only if she asks for one"]},
+    "financial_difficulty": {
+        "team": "Financial support team",
+        "you_can_say": "I can arrange a call with our financial support team. They can look at the overdraft "
+                       "and payments with you and find something that works.",
+        "do_now": ["No savings or retention offer while payments are being missed"]},
+}
+DEFAULT_CARE = {"team": "Bereavement and support team",
+                "you_can_say": "I'll ask our support team to give you a call at a time that suits you. "
+                               "They can talk things through with you, and with your family too if you'd like.",
+                "do_now": []}
+
+
+def care_route(customer_id: str) -> dict:
+    flags = {f["flag"] for f in care_flags(customer_id)}
+    for flag in ("third_party_pressure", "low_financial_capability", "financial_difficulty"):
+        if flag in flags:
+            return CARE_ROUTES[flag]
+    return DEFAULT_CARE
 
 
 def route_to_specialist(customer_id: str, reason: str, tool_context: ToolContext) -> dict:
-    """Passes the customer to Vera's bereavement and support team instead of any sales conversation.
+    """Passes the customer to the right Vera care team instead of any sales conversation:
+    bereavement and support, customer protection (possible scam or pressure from someone else),
+    or financial support.
 
     Args:
         customer_id: Vera customer ID.
@@ -233,11 +288,10 @@ def route_to_specialist(customer_id: str, reason: str, tool_context: ToolContext
                           "branch_id": tool_context.state.get("branch_id", "B001"), "channel": "branch",
                           "reason": reason, "product_family": "support", "status": "care", "invested_gbp": None,
                           "advisor_id": None, "outcome_at": None})
-    log("AG-BRANCH", tool_context.state.get("colleague_id"), customer_id, "route_to_specialist", reason,
-        "routed_to_specialist")
-    return {"status": "ok", "team": "Bereavement and support team",
-            "you_can_say": "I'll ask our support team to give you a call at a time that suits you. "
-                           "They can talk things through with you, and with Claire too if you'd like."}
+    route = care_route(customer_id)
+    log("AG-BRANCH", tool_context.state.get("colleague_id"), customer_id, "route_to_specialist",
+        f"{route['team']}: {reason}", "routed_to_specialist")
+    return {"status": "ok", **route}
 
 
 def product_guide(question: str) -> dict:
@@ -258,6 +312,22 @@ def product_guide(question: str) -> dict:
 
 
 # ------------------------------------------------------------ advisor copilot
+
+def find_client(name: str, tool_context: ToolContext) -> dict:
+    """Finds a client by name so the advisor can open their brief.
+
+    Args:
+        name: All or part of the client's name, for example "Margaret Ellison" or "Coles".
+
+    Returns:
+        Up to five matching clients with their ID, age and branch.
+    """
+    rows = _rows(f"""SELECT c.customer_id, c.name, c.age, b.name AS branch FROM `{DATASET}.customers` c
+                     LEFT JOIN `{DATASET}.branches` b USING (branch_id)
+                     WHERE c.name IS NOT NULL AND LOWER(c.name) LIKE LOWER(@n) ORDER BY c.name LIMIT 5""",
+                 [P("n", "STRING", f"%{name.strip()}%")])
+    return {"status": "ok", "clients": _clean(rows)}
+
 
 def meeting_brief(customer_id: str, tool_context: ToolContext) -> dict:
     """Prepares the advisor's brief for a client meeting from Vera's data.
@@ -292,10 +362,35 @@ def next_best_actions(customer_id: str, tool_context: ToolContext) -> dict:
     """
     accts = _accounts(customer_id)
     current = sum(a["balance_gbp"] for a in accts if a["type"] == "current")
+    savings = sum(a["balance_gbp"] for a in accts if a["type"] == "savings")
     notes = " ".join(n["text"] for n in _clean(_rows(
         f"SELECT text FROM `{DATASET}.notes` WHERE customer_id = @c", [P("c", "STRING", customer_id)]))).lower()
+    risk = ((_rows(f"SELECT risk_profile FROM `{DATASET}.customers` WHERE customer_id = @c",
+                   [P("c", "STRING", customer_id)]) or [{}])[0].get("risk_profile") or "")
     opts = []
-    if current > 20000:
+    reminder = "Complete the attitude-to-risk and capacity-for-loss assessment before any recommendation."
+    if "final salary" in notes or "defined benefit" in notes:
+        opts.append({"option": "Review combining the two defined contribution pots",
+                     "reason": "Two old pots, about £102,000 together, with separate charges and no single view",
+                     "product": "Pension consolidation review"})
+        opts.append({"option": "Leave the final salary scheme where it is unless specialist advice says otherwise",
+                     "reason": "Guaranteed income from 62. Giving it up is rarely in the client's interest",
+                     "product": "Pension transfer specialist, if he still wants to look at it"})
+        opts.append({"option": "Plan income from 62",
+                     "reason": "Wants to retire at 62: check the gap between the guaranteed pension and his spending",
+                     "product": "Retirement planning conversation"})
+        reminder = ("Safeguarded benefits worth over £30,000 need advice from a pension transfer specialist "
+                    "before any transfer. " + reminder)
+    elif risk == "cautious" or "can't afford to lose" in notes:
+        opts.append({"option": "Keep it in cash, but earn more on it",
+                     "reason": f"£{savings:,.0f} in easy access at 1.10%", "product": "Loyalty Fixed Saver, 1 year"})
+        opts.append({"option": "Use this year's ISA allowance for tax-free interest",
+                     "reason": "£20,000 allowance unused", "product": "Cash ISA, easy access"})
+        opts.append({"option": "Keep the money for the roof and car instantly available",
+                     "reason": "About £15,000 needed within two years", "product": "Everyday Saver"})
+        reminder = ("Cautious, short time horizon and low capacity for loss: investments are unlikely to be "
+                    "suitable. " + reminder)
+    elif current > 20000:
         opts.append({"option": "Keep an emergency fund, move the rest to work harder",
                      "reason": f"£{current:,.0f} in a current account at 0%", "product": "Loyalty Fixed Saver, 1 year"})
         opts.append({"option": "Use this year's ISA allowance", "reason": "£20,000 allowance unused",
@@ -306,8 +401,7 @@ def next_best_actions(customer_id: str, tool_context: ToolContext) -> dict:
                      "product": "Inheritance planning conversation"})
     log("AG-ADVISOR", tool_context.state.get("colleague_id"), customer_id, "next_best_actions",
         "; ".join(o["option"] for o in opts), "suggested")
-    return {"status": "ok", "options": opts[:3],
-            "reminder": "Complete the attitude-to-risk and capacity-for-loss assessment before any recommendation."}
+    return {"status": "ok", "options": opts[:3], "reminder": reminder}
 
 
 def draft_suitability_note(customer_id: str, recommendation_summary: str, tool_context: ToolContext) -> dict:
@@ -362,7 +456,9 @@ def my_accounts(tool_context: ToolContext) -> dict:
     Returns:
         Accounts with type, product, balance and rate.
     """
-    return {"status": "ok", "accounts": _accounts(tool_context.state.get("customer_id", "V-1003"))}
+    cid = tool_context.state.get("customer_id", "V-1003")
+    prof = _profile(cid) or {}
+    return {"status": "ok", "customer": prof.get("name"), "accounts": _accounts(cid)}
 
 
 def savings_options() -> dict:
@@ -386,8 +482,12 @@ def loyalty_offer(tool_context: ToolContext) -> dict:
     sav = sum(a["balance_gbp"] for a in _accounts(cid) if a["type"] == "savings")
     eligible = sav >= 1000
     out = {"status": "ok", "eligible": eligible, "product": "Loyalty Fixed Saver, 1 year", "rate": "4.05% fixed",
-           "on_balance_gbp": round(sav, 2), "extra_interest_a_year_gbp": round(sav * (0.0405 - 0.011), 2)}
-    log("AG-APP", cid, cid, "loyalty_offer", f"eligible={eligible}", "suggested")
+           "minimum_gbp": 1000, "on_balance_gbp": round(sav, 2),
+           "extra_interest_a_year_gbp": round(sav * (0.0405 - 0.011), 2) if eligible else 0}
+    if not eligible:
+        out["note"] = (f"Needs at least £1,000; savings are £{sav:,.0f}. Be honest about this. The Cash ISA, easy "
+                       "access, has no minimum and pays 3.60% variable.")
+    log("AG-APP", cid, cid, "loyalty_offer", f"eligible={eligible}", "suggested" if eligible else "not_eligible")
     return out
 
 
@@ -405,12 +505,12 @@ def book_callback(reason: str, preferred_time: str, tool_context: ToolContext) -
     cb = _ref("CB")
     _insert("callbacks", {"callback_id": cb, "customer_id": cid, "requested_at": _now(), "slot": preferred_time,
                           "reason": reason, "summary": None})
-    log("AG-APP", cid, cid, "book_callback", f"{reason}; {preferred_time}", "booked")
-    return {"status": "ok", "callback_id": cb, "when": preferred_time,
-            "who": "A colleague from our Leeds contact centre"}
+    who = (care_route(cid)["team"] if care_flags(cid) else "A colleague from our Leeds contact centre")
+    log("AG-APP", cid, cid, "book_callback", f"{who}: {reason}; {preferred_time}", "booked")
+    return {"status": "ok", "callback_id": cb, "when": preferred_time, "who": who}
 
 
 BRANCH_TOOLS = [find_customer, customer_snapshot, suggest_conversation, book_advisor, route_to_specialist,
                 product_guide]
-ADVISOR_TOOLS = [meeting_brief, next_best_actions, draft_suitability_note, product_guide]
+ADVISOR_TOOLS = [find_client, meeting_brief, next_best_actions, draft_suitability_note, product_guide]
 APP_TOOLS = [my_accounts, savings_options, loyalty_offer, book_callback]

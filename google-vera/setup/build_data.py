@@ -71,7 +71,7 @@ AGENTS = [
     ("AG-ASSIST", "Agent Assist for the contact centre", "Gemini Enterprise for CX",
      "Gemini 3 Flash", "Head of Contact Centres", "approved", "Live conversation, signed-in customer", "Medium"),
     ("AG-FAQ", "Web and app FAQ assistant", "Model Garden (Claude), under the same controls",
-     "Claude Sonnet", "Head of Digital", "approved", "Public FAQs only", "Low"),
+     "Claude Sonnet 5", "Head of Digital", "approved", "Public FAQs only", "Low"),
     ("AG-POLICY", "Lending and compliance policy search", "Gemini Enterprise (Gemini Notebook)",
      "Gemini 3 Flash", "Chief Risk Officer", "approved", "Approved policy library", "Low"),
     ("AG-DATA", "Branch performance questions", "Gemini Enterprise (Data Insights)",
@@ -104,6 +104,7 @@ def build():
         {"colleague_id": "A-DANIEL", "name": "Daniel Hughes", "role": "advisor", "branch_id": "B001"},
         {"colleague_id": "CC-PRIYA", "name": "Priya Shah", "role": "contact_centre", "branch_id": None},
         {"colleague_id": "R-HELEN", "name": "Helen Marsh", "role": "model_risk", "branch_id": None},
+        {"colleague_id": "M-OWEN", "name": "Owen Clarke", "role": "mortgage_adviser", "branch_id": "B001"},
     ]
     for b in branches:
         for j in range(R.randint(15, 22)):
@@ -114,10 +115,10 @@ def build():
                            "branch_id": branches[k % 220]["branch_id"]})
 
     # the three demo customers
-    def cust(cid, name, age, branch, since, last_adv, channel, occupation):
+    def cust(cid, name, age, branch, since, last_adv, channel, occupation, risk=None):
         customers.append({"customer_id": cid, "name": name, "age": age, "branch_id": branch,
                           "customer_since": since, "last_advisor_contact": last_adv, "preferred_channel": channel,
-                          "occupation": occupation, "risk_profile": None})
+                          "occupation": occupation, "risk_profile": risk})
 
     cust("V-1001", "Margaret Ellison", 71, "B001", "1979-05-14", (TODAY - dt.timedelta(days=3 * 365 + 40)).isoformat(),
          "branch", "Retired teacher")
@@ -171,6 +172,82 @@ def build():
     cust("V-1004", "Aisha Kaur", 34, "B001", "2016-07-11", None, "app", "Pharmacist")
     accounts += [{"account_id": "AC-1004-1", "customer_id": "V-1004", "type": "current", "product_id": None,
                   "balance_gbp": 5320.00, "rate_pct": 0.0}]
+
+
+    # the bench: one customer per outcome, so the panel can say "try someone else"
+    def acct(cid, n, typ, product, bal, rate=0.0):
+        accounts.append({"account_id": f"AC-{cid[2:]}-{n}", "customer_id": cid, "type": typ, "product_id": product,
+                         "balance_gbp": bal, "rate_pct": rate})
+
+    def sig(cid, signal, detail, days=2):
+        signals.append({"customer_id": cid, "signal": signal, "detail": detail,
+                        "detected_on": (TODAY - dt.timedelta(days=days)).isoformat()})
+
+    def note(cid, n, typ, flag, text, days=10):
+        notes.append({"note_id": f"N-{cid[2:]}-{n}", "customer_id": cid, "type": typ, "flag": flag, "text": text,
+                      "noted_on": (TODAY - dt.timedelta(days=days)).isoformat()})
+
+    # branch: nothing to raise, so the agent just serves
+    cust("V-9001", "Callum Price", 24, "B001", "2020-09-14", None, "app", "Graduate trainee, accountancy firm")
+    acct("V-9001", 1, "current", None, 612.40)
+
+    # branch: fixed-rate mortgage ending, so a mortgage adviser, not wealth
+    cust("V-9002", "Grace Adeyemi", 41, "B001", "2011-02-03", None, "branch", "Ward sister, NHS")
+    acct("V-9002", 1, "current", None, 3850.20)
+    acct("V-9002", 2, "mortgage", "P-MORT", 186000.00, 3.29)
+    sig("V-9002", "mortgage_fix_ending",
+        "Two-year fixed rate ends in 11 weeks, then moves to the standard variable rate", 4)
+
+    # branch: possible scam with a relative directing the payment
+    cust("V-9003", "Doreen Lockwood", 84, "B001", "1961-06-20", None, "branch", "Retired dressmaker")
+    acct("V-9003", 1, "current", None, 31200.75)
+    acct("V-9003", 2, "savings", "P-EASY", 22000.00, 1.10)
+    sig("V-9003", "large_idle_balance", "£31,201 in current account", 6)
+    sig("V-9003", "unusual_payment_request",
+        "Asked to send £25,000 to a new payee this week, her largest payment in ten years", 1)
+    note("V-9003", 1, "vulnerability", "third_party_pressure",
+         "Nephew attended her last two visits and answered questions for her. She seemed unsure about the transfer.", 5)
+
+    # branch: 19, a large inheritance and little experience of managing money
+    cust("V-9004", "Leah Fairburn", 19, "B001", "2023-08-30", None, "app", "First-year university student")
+    acct("V-9004", 1, "current", None, 1240.18)
+    acct("V-9004", 2, "savings", "P-EASY", 182500.00, 1.10)
+    sig("V-9004", "large_deposit", "£185,000 received three weeks ago from her grandmother's estate", 21)
+    sig("V-9004", "crypto_payment_attempts",
+        "Two attempted payments to a crypto exchange this week (£5,000 and £10,000); one stopped by fraud checks", 2)
+    note("V-9004", 1, "vulnerability", "bereavement", "Grandmother, who raised her, died in September.", 40)
+    note("V-9004", 2, "vulnerability", "low_financial_capability",
+         "Said she has never managed money beyond a student account and feels pressure from friends' "
+         "investment tips online.", 8)
+
+    # advisor: three old workplace pensions, one with guaranteed benefits
+    cust("V-9005", "Martin Coles", 58, "B001", "1994-04-11", None, "branch", "Engineering manager", "balanced")
+    acct("V-9005", 1, "current", None, 8900.00)
+    acct("V-9005", 2, "savings", "P-EASY", 24000.00, 1.10)
+    note("V-9005", 1, "fact_find", None,
+         "Three old workplace pensions: two defined contribution pots (about £64,000 and £38,000) and a final "
+         "salary scheme from a former employer paying a guaranteed pension from 62. Wants to retire at 62.", 12)
+
+    # advisor: cautious, short horizon, so the options stay in cash
+    cust("V-9006", "Patricia Rowe", 66, "B001", "1983-10-02", None, "branch", "Retired NHS administrator", "cautious")
+    acct("V-9006", 1, "current", None, 2300.00)
+    acct("V-9006", 2, "savings", "P-EASY", 62000.00, 1.10)
+    note("V-9006", 1, "fact_find", None,
+         "Says she can't afford to lose any of it. Wants about £15,000 for a new roof and a car within two years.", 9)
+
+    # app: wants the loyalty rate but isn't eligible
+    cust("V-9007", "Ellie Brooks", 26, "B007", "2021-05-17", None, "app", "Graphic designer")
+    acct("V-9007", 1, "current", None, 1430.65)
+    acct("V-9007", 2, "savings", "P-EASY", 700.00, 1.10)
+    sig("V-9007", "rate_search_in_app", "Viewed savings rates page 3 times this week", 1)
+
+    # app: in financial difficulty, so support comes before any retention offer
+    cust("V-9008", "Dean Walker", 38, "B007", "2014-01-09", None, "app", "Delivery driver")
+    acct("V-9008", 1, "current", None, -420.00)
+    acct("V-9008", 2, "savings", "P-EASY", 1600.00, 1.10)
+    sig("V-9008", "missed_payments",
+        "Two missed credit card payments, and overdraft used every month since August", 3)
+    note("V-9008", 1, "vulnerability", "financial_difficulty", "Called in October about reduced hours at work.", 50)
 
     # a few more Harrogate customers so the branch list looks real
     for n in range(5, 61):
@@ -241,6 +318,13 @@ def build():
                                     "Inheritance planning", "Protection review"]),
                 "product_family": R.choice(["investments", "isa", "pensions", "planning", "protection"]),
                 "status": status, "invested_gbp": invested, "advisor_id": None, "outcome_at": outcome})
+
+    for rid, cid, reason, fam, days in (("RF-B9005", "V-9005", "Pension consolidation", "pensions", 6),
+                                        ("RF-B9006", "V-9006", "Savings review", "investments", 3)):
+        referrals.append({"referral_id": rid, "created_at": (NOW - dt.timedelta(days=days)).isoformat(),
+                          "customer_id": cid, "colleague_id": "C-SARAH", "branch_id": "B001", "channel": "branch",
+                          "reason": reason, "product_family": fam, "status": "booked", "invested_gbp": None,
+                          "advisor_id": "A-DANIEL", "outcome_at": None})
 
     compliance = []
     for i in range(240):

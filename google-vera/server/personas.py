@@ -37,6 +37,20 @@ PERSONAS = {
     "aisha": "Aisha, 34, and Ben, 36, a couple at their kitchen table looking at a phone together, about to buy "
              "their first home, hopeful.",
     "jordan": "Jordan, 29, a physiotherapist in a casual jacket, looking at his phone on a city street at dusk.",
+    "callum": "Callum, 24, a graduate trainee in a smart jumper, at a bank counter, relaxed and friendly.",
+    "grace": "Grace, 41, a ward sister in a navy coat over her uniform, at a bank counter after a shift, practical "
+             "and warm.",
+    "doreen": "Doreen, 84, a retired dressmaker in a lilac coat and knitted hat, at a bank counter holding a "
+              "handbag, slightly uncertain but dignified.",
+    "leah": "Leah, 19, a university student in a hoodie and denim jacket, holding her phone in a bank branch, "
+            "thoughtful and a little overwhelmed.",
+    "martin": "Martin, 58, an engineering manager in an open-neck shirt, sitting in a quiet meeting room with "
+              "a folder of paperwork, attentive.",
+    "patricia": "Patricia, 66, a retired administrator in a cardigan and pearl earrings, sitting in a quiet "
+                "meeting room, careful and engaged.",
+    "ellie": "Ellie, 26, a graphic designer with a tote bag, looking at her phone in a sunny studio.",
+    "dean": "Dean, 38, a delivery driver in a work fleece, sitting in his van looking at his phone, tired but "
+            "composed.",
 }
 
 

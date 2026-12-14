@@ -59,6 +59,29 @@ def _matched(result) -> list[str]:
     return sorted(set(hits))
 
 
+def armor_check(text: str, outgoing: bool, agent: str, actor: str | None = None) -> list[str] | None:
+    """Screens text with Model Armor outside an ADK agent. Returns the matched filters if blocked, else None."""
+    if not TEMPLATE or not text.strip():
+        return None
+    m, client = _armor()
+    if outgoing:
+        res = client.sanitize_model_response(request=m.SanitizeModelResponseRequest(
+            name=TEMPLATE, model_response_data=m.DataItem(text=text)))
+    else:
+        res = client.sanitize_user_prompt(request=m.SanitizeUserPromptRequest(
+            name=TEMPLATE, user_prompt_data=m.DataItem(text=text)))
+    if res.sanitization_result.filter_match_state != m.FilterMatchState.MATCH_FOUND:
+        return None
+    hits = _matched(res) or ["filter match"]
+    layer = "Model Armor: answer held back" if outgoing else "Model Armor: request blocked before the model"
+    try:
+        tools.security_event(agent, layer, ", ".join(hits) + " | " + text[:300])
+        tools.log(agent, actor, None, "model_armor", ", ".join(hits), "blocked")
+    except Exception:  # noqa: BLE001
+        log.exception("could not log security event")
+    return hits
+
+
 def _say(text: str) -> LlmResponse:
     return LlmResponse(content=types.Content(role="model", parts=[types.Part(text=text)]))
 
@@ -115,7 +138,8 @@ def _block(tool_context: ToolContext, rule: str, say: str, customer_id: str | No
     return {"status": "blocked_by_policy", "rule": rule, "say": say}
 
 
-SALES_TOOLS = {"suggest_conversation", "book_advisor", "next_best_actions", "draft_suitability_note"}
+SALES_TOOLS = {"suggest_conversation", "book_advisor", "next_best_actions", "draft_suitability_note",
+               "loyalty_offer"}
 CUSTOMER_TOOLS = SALES_TOOLS | {"customer_snapshot", "route_to_specialist", "meeting_brief"}
 
 
@@ -131,14 +155,19 @@ def enforce_policy(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
             return _block(tool_context, "Least privilege: colleagues only see their own branch's customers",
                           "That customer isn't at your branch, so I can't open their details.", cid, name)
 
+    if agent == "AG-APP":
+        cid = tool_context.state.get("customer_id")
     if name in SALES_TOOLS and cid:
         flags = tools.care_flags(cid)
         if flags:
             kinds = ", ".join(sorted({f["flag"].replace("_", " ") for f in flags}))
+            team = tools.care_route(cid)["team"]
+            say = (f"Don't make an offer. Offer a call with our {team.lower()} instead."
+                   if agent == "AG-APP" else
+                   f"This customer has support needs on file, so I won't suggest a product conversation. "
+                   f"I can pass them to our {team.lower()} instead.")
             return _block(tool_context, f"Care first: vulnerability marker on file ({kinds}). "
-                                        "No product conversation; route to the support team.",
-                          "This customer has support needs on file, so I won't suggest a product conversation. "
-                          "I can pass them to our bereavement and support team instead.", cid, name)
+                                        f"No product conversation; route to the {team.lower()}.", say, cid, name)
 
     if name == "book_advisor" and not args.get("customer_agreed"):
         return _block(tool_context, "Consent: book only when the customer has agreed",

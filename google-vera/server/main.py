@@ -34,7 +34,9 @@ BUCKET = os.environ.get("ASSET_BUCKET", "")
 ORIGINS = [o.strip() for o in os.environ.get(
     "ALLOWED_ORIGINS", "https://jamestuttiett.uk,https://jamestuttiett101.github.io,http://localhost:8000").split(",")
     if o.strip()]
-DEMO_CUSTOMERS = ("V-1001", "V-1002", "V-1003", "V-1004")
+DEMO_CUSTOMERS = ("V-1001", "V-1002", "V-1003", "V-1004", "V-9001", "V-9002", "V-9003", "V-9004", "V-9007",
+                  "V-9008")  # cleared on reset; V-9005 and V-9006 keep their standing referrals
+APP_CUSTOMERS = ("V-1003", "V-9007", "V-9008")
 
 app = FastAPI(title="Vera Financial live demo")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"],
@@ -120,7 +122,7 @@ def _card(tool: str, resp: dict, args: dict) -> dict | None:
     if tool == "draft_suitability_note":
         return {"type": "draft", **resp}
     if tool == "loyalty_offer" and st == "ok":
-        return {"type": "offer", **resp}
+        return {"type": "offer" if resp.get("eligible") else "ineligible", **resp}
     if tool == "book_callback" and st == "ok":
         return {"type": "callback", **resp}
     return None
@@ -135,6 +137,7 @@ for key, agent in (("branch", branch_assistant), ("advisor", advisor_copilot), (
 class ChatIn(BaseModel):
     session_id: str | None = None
     message: str
+    customer_id: str | None = None  # the app's signed-in customer
 
 
 @app.post("/api/chat/{who}", dependencies=[Depends(guard)])
@@ -148,7 +151,10 @@ async def chat(who: str, body: ChatIn) -> dict:
     app_name = f"vera-{who}"
     sid = body.session_id or uuid.uuid4().hex
     if await svc.get_session(app_name=app_name, user_id="demo", session_id=sid) is None:
-        await svc.create_session(app_name=app_name, user_id="demo", session_id=sid, state={})
+        state = {}
+        if who == "app":
+            state["customer_id"] = body.customer_id if body.customer_id in APP_CUSTOMERS else "V-1003"
+        await svc.create_session(app_name=app_name, user_id="demo", session_id=sid, state=state)
     trace, answer, cards, calls = [], [], [], {}
     t0 = last = time.perf_counter()
     async for ev in runner.run_async(user_id="demo", session_id=sid,
@@ -320,6 +326,76 @@ def campaign_image(cid: str):
         raise HTTPException(404, "Not found")
     return Response(b.download_as_bytes(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
 
+# ---------------------------------------------------------------- Vera's existing FAQ assistant (Claude, Model Garden)
+
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5")
+CLAUDE_REGIONS = [r.strip() for r in os.environ.get("CLAUDE_REGIONS", "eu,global").split(",") if r.strip()]
+FAQ_SYSTEM = """You are Vera Financial's public FAQ assistant on the website and app. Answer only from the FAQs
+below, in two or three short sentences of UK English. If the answer is not there, say you can't help with that here
+and suggest calling 0345 000 0000 or visiting a branch. Never ask for or discuss account details or balances.
+
+FAQs:
+- Lost or stolen card: freeze it straight away in the app under Cards, then order a replacement there. It arrives in
+  3 to 5 working days. Or call 0345 000 0000, 24 hours a day.
+- Change of address: update it in the app under Profile, or in any branch with photo ID.
+- Branch opening hours: most branches open 9am to 5pm Monday to Friday and 9am to 12.30pm on Saturday. Harrogate
+  branch is on Station Parade.
+- Sending money abroad: use International Payments in the app. A fee applies, shown before you confirm.
+- Scam warning: Vera will never ask you to move money to a "safe account" or share a one-time passcode.
+- Savings rates: see the Rates page in the app; rates can change."""
+
+
+class FaqIn(BaseModel):
+    question: str
+
+
+def _claude(question: str) -> tuple[str, str]:
+    from anthropic import AnthropicVertex
+    last: Exception | None = None
+    for region in CLAUDE_REGIONS:
+        try:
+            client = AnthropicVertex(region=region, project_id=os.environ.get("GOOGLE_CLOUD_PROJECT"), max_retries=0)
+            r = client.messages.create(model=CLAUDE_MODEL, max_tokens=300, system=FAQ_SYSTEM,
+                                       messages=[{"role": "user", "content": question}])
+            return "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip(), region
+        except Exception as exc:  # noqa: BLE001  try the next region, then fall back
+            last = exc
+    raise RuntimeError(f"Claude is not available in this project yet ({type(last).__name__})")
+
+
+@app.post("/api/faq", dependencies=[Depends(guard)])
+def faq(body: FaqIn) -> dict:
+    from vera_agent import guardrails as g
+    q = body.question.strip()[:500]
+    if not q:
+        raise HTTPException(400, "Empty question")
+    t0 = time.perf_counter()
+    hits = g.armor_check(q, False, "AG-FAQ", "Website visitor")
+    if hits:
+        return {"status": "blocked", "layer": "Model Armor: request blocked before the model", "filters": hits,
+                "answer": "I can't help with that request. It has been logged for the security team.",
+                "model": CLAUDE_MODEL, "ms": round((time.perf_counter() - t0) * 1000)}
+    try:
+        answer, region = _claude(q)
+    except RuntimeError as exc:
+        saved = _asset("faq/latest.json") if BUCKET else None
+        if saved is not None and saved.exists():
+            out = json.loads(saved.download_as_text())
+            return {**out, "status": "saved", "note": f"{exc}. Showing the answer saved in rehearsal."}
+        raise HTTPException(503, f"{exc}. Enable Claude in Model Garden, then try again.")
+    hits = g.armor_check(answer, True, "AG-FAQ", "Website visitor")
+    if hits:
+        return {"status": "blocked", "layer": "Model Armor: answer held back", "filters": hits,
+                "answer": "Answer held back by Model Armor and logged.", "model": CLAUDE_MODEL,
+                "ms": round((time.perf_counter() - t0) * 1000)}
+    out = {"status": "answered", "question": q, "answer": answer, "model": CLAUDE_MODEL,
+           "region": "EU multi-region" if region == "eu" else f"{region} endpoint",
+           "ms": round((time.perf_counter() - t0) * 1000), "armor": bool(os.environ.get("MODEL_ARMOR_TEMPLATE"))}
+    vt.log("AG-FAQ", "Website visitor", None, "faq_answer", f"Q: {q[:200]}", "answered")
+    if BUCKET:
+        _asset("faq/latest.json").upload_from_string(json.dumps(out), content_type="application/json")
+    return out
+
 # ---------------------------------------------------------------- value tracker (BigQuery, live)
 
 
@@ -408,7 +484,7 @@ def reset() -> dict:
                 f"DELETE FROM `{d}.suitability_notes` WHERE TRUE",
                 f"DELETE FROM `{d}.callbacks` WHERE TRUE",
                 f"DELETE FROM `{d}.security_events` WHERE TRUE",
-                f"DELETE FROM `{d}.compliance_log` WHERE customer_id IN ({ids}) "
+                f"DELETE FROM `{d}.compliance_log` WHERE customer_id IN ({ids}) OR agent = 'AG-FAQ' "
                 f"OR `at` > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 6 HOUR)",
                 f"UPDATE `{d}.agents` SET status = 'pending', approved_by = NULL WHERE agent_id = 'AG-TOM'"):
         vt._rows(sql)
