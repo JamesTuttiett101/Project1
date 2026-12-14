@@ -10,7 +10,7 @@ Steps (run one at a time during the demo, or all at once to rehearse):
   fetch : collects a video started earlier with --no-wait.
 
 Examples:
-  python media/campaign.py --step image --product-id 900001
+  python media/campaign.py --step image --product-id 1029
   python media/campaign.py --step edit
   python media/campaign.py --step video --no-wait     # prints an operation name
   python media/campaign.py --step fetch --operation projects/.../operations/...
@@ -38,8 +38,8 @@ OUT = pathlib.Path(__file__).parent / "out"
 OUT.mkdir(exist_ok=True)
 
 EDIT_TURNS = [
-    "Move this exact product to a rainy Tokyo street at night, neon reflections on the "
-    "pavement. Keep the product, its colour and its proportions exactly the same.",
+    "Move this scene to a quiet Tokyo side street at dusk, light snow falling, warm shop windows. "
+    "Keep the person, the jacket, its colour and its proportions exactly the same.",
     "Add a short headline in clean white type at the top: 「冬の新作」 and underneath, "
     "smaller, the price in yen. Keep everything else unchanged.",
 ]
@@ -49,7 +49,7 @@ def product(product_id: int) -> dict:
     from google.cloud import bigquery
 
     rows = bigquery.Client(project=PROJECT).query(
-        f"SELECT name, brand, category, department, retail_price FROM `{DATASET}.products` "
+        f"SELECT name, line, category, colour, material, price_gbp FROM `{DATASET}.products` "
         "WHERE product_id = @p",
         job_config=bigquery.QueryJobConfig(
             query_parameters=[bigquery.ScalarQueryParameter("p", "INT64", product_id)]
@@ -76,10 +76,10 @@ def _save_image(response, name: str) -> pathlib.Path:
 def step_image(product_id: int) -> None:
     p = product(product_id)
     prompt = (
-        f"Photorealistic e-commerce lifestyle photo of the {p['name']} by {p['brand']} "
-        f"({p['department'].lower()}'s {p['category'].lower()}). A model wears it walking through "
-        "a modern city at golden hour. Clean composition, product clearly visible, space at the "
-        "top for a headline. Premium fashion campaign style."
+        f"Editorial fashion campaign photograph: a model wearing the {p['colour']} {p['name']} "
+        f"({p['material']}), walking through a calm Scandinavian city street on a crisp winter morning. "
+        "Quiet, minimal, premium. Natural light, muted palette, garment clearly visible, space at the top "
+        "for a headline. No text, no logos."
     )
     print("prompt:", prompt)
     client = genai.Client(vertexai=True, project=PROJECT, location="global")
@@ -173,7 +173,7 @@ def step_fetch(operation: str) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--step", choices=["image", "edit", "video", "fetch", "all"], default="all")
-    ap.add_argument("--product-id", type=int, default=900001)
+    ap.add_argument("--product-id", type=int, default=1029)
     ap.add_argument("--no-wait", action="store_true", help="start Veo and return straight away")
     ap.add_argument("--operation", help="operation name printed by --step video --no-wait")
     a = ap.parse_args()

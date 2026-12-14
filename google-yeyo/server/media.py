@@ -18,8 +18,8 @@ IMAGE_PRO = os.environ.get("YEYO_IMAGE_PRO_MODEL", "gemini-3-pro-image")
 VIDEO = os.environ.get("YEYO_VIDEO_MODEL", "veo-3.1-fast-generate-001")
 
 EDIT_TURNS = {
-    1: "Move this exact product to a rainy Tokyo street at night, neon reflections on the "
-       "pavement. Keep the product, its colour and its proportions exactly the same.",
+    1: "Move this scene to a quiet Tokyo side street at dusk, light snow falling, warm shop windows. "
+       "Keep the person, the jacket, its colour and its proportions exactly the same.",
     2: "Add a short headline in clean white type at the top: 「冬の新作」 and underneath, "
        "smaller, the price in yen. Keep everything else unchanged.",
 }
@@ -50,15 +50,29 @@ def _first_image(resp) -> bytes:
 
 
 def hero_image(product: dict) -> tuple[bytes, str, float]:
-    name = product.get("name", "Aurora Recycled Puffer Jacket")
-    prompt = (f"Photorealistic e-commerce lifestyle photo of the {name}. A model wears it walking "
-              "through a modern city at golden hour. Clean composition, product clearly visible, "
-              "space at the top for a headline. Premium fashion campaign style.")
+    prompt = (f"Editorial fashion campaign photograph: a model wearing the {product.get('colour', '')} "
+              f"{product.get('name', 'puffer jacket')} ({product.get('material', '')}), walking through a calm "
+              "Scandinavian city street on a crisp winter morning. Quiet, minimal, premium. Natural light, muted "
+              "palette, the garment clearly visible, space at the top for a headline. No text, no logos.")
     t = time.perf_counter()
     r = _global().models.generate_content(model=IMAGE_FAST, contents=prompt, config=_cfg())
     img = _first_image(r)
     _state.update(image=img, chat=None, product=product)
     return img, prompt, round(time.perf_counter() - t, 1)
+
+
+def packshot(product: dict) -> tuple[bytes, float]:
+    """A clean catalogue image for the storefront, generated from the product record."""
+    prompt = (f"Studio e-commerce product photograph of a {product['colour']} {product['name']} "
+              f"({product['category'].lower()}, {product['material']}). {product['description']} "
+              "Shown on an invisible mannequin or neatly laid flat, centred on a warm off-white background, "
+              "soft natural shadow, true-to-life colour and texture. No model, no text, no logos, no props.")
+    t = time.perf_counter()
+    r = _global().models.generate_content(
+        model=IMAGE_FAST, contents=prompt,
+        config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
+                                           image_config=types.ImageConfig(aspect_ratio="4:5")))
+    return _first_image(r), round(time.perf_counter() - t, 1)
 
 
 def edit_turn(turn: int) -> tuple[bytes, str, float]:

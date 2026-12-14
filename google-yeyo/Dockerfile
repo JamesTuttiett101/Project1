@@ -6,5 +6,5 @@ WORKDIR /app
 COPY server/requirements.txt .
 RUN pip install -r requirements.txt
 COPY agent/yeyo_agent/__init__.py agent/yeyo_agent/agent.py agent/yeyo_agent/tools.py agent/yeyo_agent/guardrails.py ./yeyo_agent/
-COPY server/main.py server/media.py ./
+COPY server/*.py ./
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]

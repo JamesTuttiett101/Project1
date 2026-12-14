@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YeYo × Gemini: agent demo kit</title>
-<meta name="description" content="A working agent demo for a fictional online retailer: BigQuery grounding, live tool calls, Model Armor guardrails, Nano Banana and Veo.">
+<title>YeYo × Gemini: a concierge, not a chatbot</title>
+<meta name="description" content="A working Gemini concierge for a fictional online clothing label: BigQuery grounding, house rules, Model Armor, look matching, Nano Banana, Veo and agent-to-agent commerce.">
 <meta name="robots" content="noindex, nofollow">
 <style>
 :root{--ink:#14171f;--muted:#5b6270;--line:#e3e6ec;--bg:#ffffff;--soft:#f5f7fa;--blue:#1a5fd6;--green:#147a4a;--amber:#a65d00;--rose:#b3264a;--code:#0f1420;--codeink:#e8ecf3}
@@ -56,54 +56,30 @@ footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
 <header>
   <div class="wrap">
     <div class="eyebrow">Demo kit · Gemini Enterprise Agent Platform</div>
-    <h1>YeYo × Gemini: proof, not slides</h1>
-    <p class="lede">YeYo is a fictional, fast-growing online retailer. It runs two early chatbots, keeps its data in BigQuery and has told every vendor it won't commit on slides. This kit is a working agent, grounded in its warehouse and protected by enterprise guardrails, plus a campaign pipeline that goes from a product record to a finished video.</p>
+    <h1>YeYo × Gemini: a concierge, not a chatbot</h1>
+    <p class="lede">YeYo is a fictional, online-only clothing label: one permanent collection, no seasons, no sales, every piece traceable to its mill and repaired free for life. It runs early chatbots, keeps its data in BigQuery and won't commit on slides. This is a working concierge for its members, and a front door for the personal AI agents that are starting to shop for them.</p>
     <div class="btns">
-      <a class="btn primary" href="live/">Open the live demo</a>
+      <a class="btn primary" href="shop/">Open the storefront</a>
+      <a class="btn" href="agents/">Agent-to-agent finale</a>
       <a class="btn" href="https://github.com/JamesTuttiett101/Project1/tree/main/google-yeyo">View the code</a>
       <a class="btn" href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/docs/run-of-show.md">Run of show</a>
-      <a class="btn" href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/README.md">Setup guide</a>
     </div>
   </div>
 </header>
 
 <section>
   <div class="wrap">
-    <h2>Three people, three proofs</h2>
-    <p class="sub">Each stakeholder gets one live moment, about four minutes each.</p>
+    <h2>Four proofs</h2>
+    <p class="sub">One for each person in the room, and one for where e-commerce is going.</p>
     <div class="grid">
-      <div class="card c1">
-        <div class="who">Chief Data Officer</div>
-        <h3>Grounded in the warehouse, live</h3>
-        <p>Retrieval runs inside BigQuery, so there's no copy of the data to govern somewhere else.</p>
-        <ul>
-          <li>Semantic search with <code>VECTOR_SEARCH</code> and <code>ML.GENERATE_EMBEDDING</code></li>
-          <li>A new product is inserted and embedded during the meeting, and the agent finds it on the next question</li>
-          <li>It sells out, and the next answer says so</li>
-        </ul>
-      </div>
-      <div class="card c2">
-        <div class="who">Head of Engineering</div>
-        <h3>It reasons, acts and stays inside the rules</h3>
-        <p>No hard-coded flows: the model chooses between five tools at run time.</p>
-        <ul>
-          <li>Live function calls that read and write BigQuery (orders, returns, discounts)</li>
-          <li>Policy checks in code: own orders only, and a discount cap</li>
-          <li>Model Armor screens every prompt and answer for injection, jailbreaks and data leaks</li>
-          <li>The ADK trace shows each call, its arguments and its latency</li>
-        </ul>
-      </div>
-      <div class="card c3">
-        <div class="who">VP Marketing & Digital</div>
-        <h3>From product record to campaign</h3>
-        <p>One product row in BigQuery becomes three assets, localised for a new market.</p>
-        <ul>
-          <li>Nano Banana 2: a lifestyle hero image in seconds</li>
-          <li>Nano Banana Pro: multi-turn edits (a new scene, then a Japanese headline and the price in yen) with the product kept identical</li>
-          <li>Veo 3.1: an 8-second product video with sound</li>
-          <li>SynthID watermarking on every generated asset</li>
-        </ul>
-      </div>
+      <div class="card c3"><div class="who">VP Marketing & Digital</div><h3>Sells like your best stylist</h3>
+        <ul><li>Fit advice learned from returns, so the first size is the right one</li><li>One considered pairing, learned from what members buy together</li><li>Look matching: upload a photo, shop the look from the catalogue</li><li>Impact receipts, and a campaign from one product record with Nano Banana and Veo</li></ul></div>
+      <div class="card c1"><div class="who">Chief Data Officer</div><h3>Grounded in the warehouse, live</h3>
+        <ul><li>Vector search inside BigQuery; no copy of the data elsewhere</li><li>A product launched and found in seconds; a size sells out and the next answer knows</li><li>What the data says: unmet demand, fit-driven returns, value by channel</li><li>The stylists' morning list, straight from BigQuery</li></ul></div>
+      <div class="card c2"><div class="who">Head of Engineering</div><h3>Reasons, acts, stays inside the rules</h3>
+        <ul><li>13 tools chosen at run time, real reads and writes</li><li>House rules in code before any tool runs</li><li>Model Armor on every message in and every answer out</li><li>A trace of every call, its arguments and latency</li></ul></div>
+      <div class="card c2"><div class="who">Finale</div><h3>Agents shopping for people</h3>
+        <ul><li>A personal agent (the role Spark, Muse, dots or Instinct play) discovers YeYo</li><li>Talks to YeYo's concierge over the A2A protocol</li><li>Opens a UCP-style checkout; the member approves on her phone</li><li>The order lands in her profile, and her stylist follows up</li></ul></div>
     </div>
   </div>
 </section>
@@ -111,84 +87,32 @@ footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
 <section>
   <div class="wrap">
     <h2>How it fits together</h2>
-    <p class="sub">Everything runs in one Google Cloud project. The agent deploys unchanged to Agent Runtime when it's ready for production.</p>
+    <p class="sub">One Cloud Run service in London, one BigQuery dataset, one passcode.</p>
     <div class="arch">
-      <div class="lane"><div class="lab">Customer</div><div class="boxes">
-        <div class="box b"><b>ADK agent</b><span>Gemini 3 Flash · five tools · ADK web trace</span></div>
-      </div></div>
-      <div class="lane"><div class="lab">Guardrails</div><div class="boxes">
-        <div class="box r"><b>Model Armor in</b><span>prompt injection, jailbreak, malicious URLs, harmful content, sensitive data</span></div>
-        <div class="box a"><b>Policy before tools</b><span>own orders only · discount cap · deterministic</span></div>
-        <div class="box r"><b>Model Armor out</b><span>screens the answer before the customer sees it</span></div>
-      </div></div>
-      <div class="lane"><div class="lab">Data</div><div class="boxes">
-        <div class="box g"><b>BigQuery</b><span>products · stock · orders · returns · discounts · embeddings</span></div>
-        <div class="box g"><b>Vector search</b><span>remote embedding model; no external index</span></div>
-      </div></div>
-      <div class="lane"><div class="lab">Marketing</div><div class="boxes">
-        <div class="box b"><b>Nano Banana 2</b><span>gemini-3.1-flash-image</span></div>
-        <div class="box b"><b>Nano Banana Pro</b><span>gemini-3-pro-image · multi-turn</span></div>
-        <div class="box b"><b>Veo 3.1</b><span>veo-3.1-fast-generate-001 · image to video</span></div>
-      </div></div>
+      <div class="lane"><div class="lab">People</div><div class="boxes"><div class="box b"><b>Storefront concierge</b><span>Gemini 3 Flash · 13 tools · photo look matching</span></div><div class="box b"><b>Stylists</b><span>morning list and live activity</span></div></div></div>
+      <div class="lane"><div class="lab">Agents</div><div class="boxes"><div class="box b"><b>A2A concierge</b><span>catalogue, stock, fit, holds; no personal data</span></div><div class="box a"><b>UCP-style checkout</b><span>/.well-known/ucp · sessions · signed consent</span></div></div></div>
+      <div class="lane"><div class="lab">Guardrails</div><div class="boxes"><div class="box r"><b>Model Armor</b><span>injection, jailbreak, harmful content, sensitive data</span></div><div class="box a"><b>House rules in code</b><span>own orders only · hold limits · in stock · identified members</span></div></div></div>
+      <div class="lane"><div class="lab">Data</div><div class="boxes"><div class="box g"><b>BigQuery</b><span>catalogue · stock by size · members · orders · returns · wishlists · concierge log</span></div><div class="box g"><b>Vector search</b><span>remote embedding model; no external index</span></div></div></div>
+      <div class="lane"><div class="lab">Media</div><div class="boxes"><div class="box b"><b>Nano Banana 2</b><span>product shots and campaign image</span></div><div class="box b"><b>Nano Banana Pro</b><span>multi-turn edits</span></div><div class="box b"><b>Veo 3.1</b><span>campaign film</span></div></div></div>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2>Why this stack for YeYo</h2>
-    <p class="sub">What YeYo already has, and what changes.</p>
-    <div class="tablewrap"><table>
-      <tr><th>YeYo today</th><th>What changes</th></tr>
-      <tr><td>Data in BigQuery</td><td>Agents use it where it is. Retrieval, embeddings and writes stay inside the warehouse's governance.</td></tr>
-      <tr><td>Early ChatGPT and Claude bots</td><td>Nothing to rip out: Claude models run in Model Garden under the same security and billing, next to Gemini.</td></tr>
-      <tr><td>Office 365, apps on Azure and AWS</td><td>The agent calls tools over open protocols (MCP, agent-to-agent), and Gemini Enterprise connects to Microsoft 365 for the HR assistant.</td></tr>
-      <tr><td>Struggling with images, video and context</td><td>One model family covers text, images and video, so there's no stitching of separate vendors.</td></tr>
-      <tr><td>Nervous about guardrails</td><td>Model Armor, policy-as-code, VPC Service Controls, customer-managed encryption keys, no training on customer data, and SynthID on generated media.</td></tr>
-    </table></div>
-    <p class="say">Proposed next step: a two-week proof of value on one customer journey. Success measures are agreed up front with each stakeholder: campaign production time, the share of customer questions the assistant resolves without a person, and conversion.</p>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
     <h2>Run it yourself</h2>
-    <p class="sub">About 20 minutes in Cloud Shell on a project with billing turned on.</p>
-    <ol class="steps">
-      <li>Set your project and fetch the kit
+    <p class="sub">About 30 minutes in Cloud Shell, on a personal project with billing.</p>
 <pre>gcloud config set project YOUR_PROJECT_ID
 git clone --depth 1 --filter=blob:none --sparse https://github.com/JamesTuttiett101/Project1
-cd Project1 &amp;&amp; git sparse-checkout set google-yeyo &amp;&amp; cd google-yeyo</pre></li>
-      <li>One-off setup: APIs, the YeYo dataset, embeddings, a Model Armor template and the agent's settings
-<pre>bash setup/setup.sh</pre></li>
-      <li>Start the agent, then open <b>Web preview → port 8080</b>
-<pre>cd agent &amp;&amp; pip install -r requirements.txt &amp;&amp; adk web --port 8080</pre></li>
-      <li>Create the campaign assets in a second tab
-<pre>cd ~/Project1/google-yeyo &amp;&amp; set -a &amp;&amp; source agent/yeyo_agent/.env &amp;&amp; set +a
-python media/campaign.py --step image --product-id 900001
-python media/campaign.py --step edit
-python media/campaign.py --step video</pre></li>
-    </ol>
-  </div>
-</section>
-
-<section>
-  <div class="wrap files">
-    <h2>The files</h2>
-    <div class="tablewrap"><table>
-      <tr><th>File</th><th>What it does</th></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/agent.py">agent/yeyo_agent/agent.py</a></td><td>The agent: model, instructions, tools and four guardrail callbacks</td></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/tools.py">agent/yeyo_agent/tools.py</a></td><td>Five BigQuery tools: search, stock, order status, returns, discounts</td></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/guardrails.py">agent/yeyo_agent/guardrails.py</a></td><td>Model Armor on the way in and out, and policy checks before tools run</td></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/sql/03_live_update.sql">sql/03_live_update.sql</a></td><td>The live moment: a new product, a live embedding, then a sell-out</td></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/media/campaign.py">media/campaign.py</a></td><td>Nano Banana 2, then Nano Banana Pro over several turns, then Veo</td></tr>
-      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/setup/setup.sh">setup/setup.sh</a></td><td>One-off setup, safe to re-run</td></tr>
-    </table></div>
+cd Project1 &amp;&amp; git sparse-checkout set google-yeyo &amp;&amp; cd google-yeyo
+bash setup/setup.sh      # data, embeddings, Model Armor
+bash deploy/deploy.sh    # Cloud Run in London; prints the service URL</pre>
+    <p class="sub" style="margin-top:12px">Then open the storefront, paste the URL and passcode, and create the product images once from Under the hood › Setup.</p>
   </div>
 </section>
 
 <footer>
-  <div class="wrap">Built by James Tuttiett. YeYo is fictional; its data is Google's public, synthetic <code>thelook_ecommerce</code> dataset.</div>
+  <div class="wrap">Built by James Tuttiett. YeYo, its products, members and figures are fictional. The agent-to-agent checkout demonstrates the UCP and AP2 pattern; it is not a certified implementation.</div>
 </footer>
 </body>
 </html>
