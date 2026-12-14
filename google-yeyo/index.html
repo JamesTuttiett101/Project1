@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YeYo × Gemini: agent demo kit</title>
+<meta name="description" content="A working agent demo for a fictional online retailer: BigQuery grounding, live tool calls, Model Armor guardrails, Nano Banana and Veo.">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{--ink:#14171f;--muted:#5b6270;--line:#e3e6ec;--bg:#ffffff;--soft:#f5f7fa;--blue:#1a5fd6;--green:#147a4a;--amber:#a65d00;--rose:#b3264a;--code:#0f1420;--codeink:#e8ecf3}
+@media (prefers-color-scheme: dark){:root{--ink:#eef1f6;--muted:#a4abb8;--line:#2a2f3a;--bg:#0e1117;--soft:#161a22;--blue:#7fb0ff;--green:#5fd3a0;--amber:#ffbe6b;--rose:#ff8fab;--code:#0a0d13;--codeink:#e8ecf3}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:10px 0 14px;letter-spacing:-.02em}
+.lede{font-size:18px;color:var(--muted);max-width:720px;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
+.card .who{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.card h3{margin:6px 0 8px;font-size:18px}
+.card p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.card ul{margin:0;padding-left:18px;font-size:15px}
+.c1 .who{color:var(--green)}.c2 .who{color:var(--blue)}.c3 .who{color:var(--rose)}
+.arch{display:grid;gap:10px}
+.lane{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:stretch}
+.lane .lab{font-weight:700;font-size:14px;padding:12px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.boxes{display:flex;flex-wrap:wrap;gap:8px}
+.box{flex:1 1 170px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.box b{display:block;font-size:14px}
+.box span{color:var(--muted);font-size:13px}
+.box.g{border-left:4px solid var(--green)}.box.b{border-left:4px solid var(--blue)}.box.r{border-left:4px solid var(--rose)}.box.a{border-left:4px solid var(--amber)}
+ol.steps{padding-left:20px;margin:0}
+ol.steps li{margin:0 0 14px}
+pre{background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:10px;overflow-x:auto;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.say{border-left:4px solid var(--blue);padding:8px 14px;margin:12px 0 0;background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+.files a{color:var(--blue);text-decoration:none}
+footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
+@media (max-width:640px){.lane{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Demo kit · Gemini Enterprise Agent Platform</div>
+    <h1>YeYo × Gemini: proof, not slides</h1>
+    <p class="lede">YeYo is a fictional, fast-growing online retailer. It runs two early chatbots, keeps its data in BigQuery and has told every vendor it won't commit on slides. This kit is a working agent, grounded in its warehouse and protected by enterprise guardrails, plus a campaign pipeline that goes from a product record to a finished video.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/JamesTuttiett101/Project1/tree/main/google-yeyo">View the code</a>
+      <a class="btn" href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/docs/run-of-show.md">Run of show</a>
+      <a class="btn" href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/README.md">Setup guide</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Three people, three proofs</h2>
+    <p class="sub">Each stakeholder gets one live moment, about four minutes each.</p>
+    <div class="grid">
+      <div class="card c1">
+        <div class="who">Chief Data Officer</div>
+        <h3>Grounded in the warehouse, live</h3>
+        <p>Retrieval runs inside BigQuery, so there's no copy of the data to govern somewhere else.</p>
+        <ul>
+          <li>Semantic search with <code>VECTOR_SEARCH</code> and <code>ML.GENERATE_EMBEDDING</code></li>
+          <li>A new product is inserted and embedded during the meeting, and the agent finds it on the next question</li>
+          <li>It sells out, and the next answer says so</li>
+        </ul>
+      </div>
+      <div class="card c2">
+        <div class="who">Head of Engineering</div>
+        <h3>It reasons, acts and stays inside the rules</h3>
+        <p>No hard-coded flows: the model chooses between five tools at run time.</p>
+        <ul>
+          <li>Live function calls that read and write BigQuery (orders, returns, discounts)</li>
+          <li>Policy checks in code: own orders only, and a discount cap</li>
+          <li>Model Armor screens every prompt and answer for injection, jailbreaks and data leaks</li>
+          <li>The ADK trace shows each call, its arguments and its latency</li>
+        </ul>
+      </div>
+      <div class="card c3">
+        <div class="who">VP Marketing & Digital</div>
+        <h3>From product record to campaign</h3>
+        <p>One product row in BigQuery becomes three assets, localised for a new market.</p>
+        <ul>
+          <li>Nano Banana 2: a lifestyle hero image in seconds</li>
+          <li>Nano Banana Pro: multi-turn edits (a new scene, then a Japanese headline and the price in yen) with the product kept identical</li>
+          <li>Veo 3.1: an 8-second product video with sound</li>
+          <li>SynthID watermarking on every generated asset</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it fits together</h2>
+    <p class="sub">Everything runs in one Google Cloud project. The agent deploys unchanged to Agent Runtime when it's ready for production.</p>
+    <div class="arch">
+      <div class="lane"><div class="lab">Customer</div><div class="boxes">
+        <div class="box b"><b>ADK agent</b><span>Gemini 3 Flash · five tools · ADK web trace</span></div>
+      </div></div>
+      <div class="lane"><div class="lab">Guardrails</div><div class="boxes">
+        <div class="box r"><b>Model Armor in</b><span>prompt injection, jailbreak, malicious URLs, harmful content, sensitive data</span></div>
+        <div class="box a"><b>Policy before tools</b><span>own orders only · discount cap · deterministic</span></div>
+        <div class="box r"><b>Model Armor out</b><span>screens the answer before the customer sees it</span></div>
+      </div></div>
+      <div class="lane"><div class="lab">Data</div><div class="boxes">
+        <div class="box g"><b>BigQuery</b><span>products · stock · orders · returns · discounts · embeddings</span></div>
+        <div class="box g"><b>Vector search</b><span>remote embedding model; no external index</span></div>
+      </div></div>
+      <div class="lane"><div class="lab">Marketing</div><div class="boxes">
+        <div class="box b"><b>Nano Banana 2</b><span>gemini-3.1-flash-image</span></div>
+        <div class="box b"><b>Nano Banana Pro</b><span>gemini-3-pro-image · multi-turn</span></div>
+        <div class="box b"><b>Veo 3.1</b><span>veo-3.1-fast-generate-001 · image to video</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Why this stack for YeYo</h2>
+    <p class="sub">What YeYo already has, and what changes.</p>
+    <div class="tablewrap"><table>
+      <tr><th>YeYo today</th><th>What changes</th></tr>
+      <tr><td>Data in BigQuery</td><td>Agents use it where it is. Retrieval, embeddings and writes stay inside the warehouse's governance.</td></tr>
+      <tr><td>Early ChatGPT and Claude bots</td><td>Nothing to rip out: Claude models run in Model Garden under the same security and billing, next to Gemini.</td></tr>
+      <tr><td>Office 365, apps on Azure and AWS</td><td>The agent calls tools over open protocols (MCP, agent-to-agent), and Gemini Enterprise connects to Microsoft 365 for the HR assistant.</td></tr>
+      <tr><td>Struggling with images, video and context</td><td>One model family covers text, images and video, so there's no stitching of separate vendors.</td></tr>
+      <tr><td>Nervous about guardrails</td><td>Model Armor, policy-as-code, VPC Service Controls, customer-managed encryption keys, no training on customer data, and SynthID on generated media.</td></tr>
+    </table></div>
+    <p class="say">Proposed next step: a two-week proof of value on one customer journey. Success measures are agreed up front with each stakeholder: campaign production time, the share of customer questions the assistant resolves without a person, and conversion.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Run it yourself</h2>
+    <p class="sub">About 20 minutes in Cloud Shell on a project with billing turned on.</p>
+    <ol class="steps">
+      <li>Set your project and fetch the kit
+<pre>gcloud config set project YOUR_PROJECT_ID
+git clone --depth 1 --filter=blob:none --sparse https://github.com/JamesTuttiett101/Project1
+cd Project1 &amp;&amp; git sparse-checkout set google-yeyo &amp;&amp; cd google-yeyo</pre></li>
+      <li>One-off setup: APIs, the YeYo dataset, embeddings, a Model Armor template and the agent's settings
+<pre>bash setup/setup.sh</pre></li>
+      <li>Start the agent, then open <b>Web preview → port 8080</b>
+<pre>cd agent &amp;&amp; pip install -r requirements.txt &amp;&amp; adk web --port 8080</pre></li>
+      <li>Create the campaign assets in a second tab
+<pre>cd ~/Project1/google-yeyo &amp;&amp; set -a &amp;&amp; source agent/yeyo_agent/.env &amp;&amp; set +a
+python media/campaign.py --step image --product-id 900001
+python media/campaign.py --step edit
+python media/campaign.py --step video</pre></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap files">
+    <h2>The files</h2>
+    <div class="tablewrap"><table>
+      <tr><th>File</th><th>What it does</th></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/agent.py">agent/yeyo_agent/agent.py</a></td><td>The agent: model, instructions, tools and four guardrail callbacks</td></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/tools.py">agent/yeyo_agent/tools.py</a></td><td>Five BigQuery tools: search, stock, order status, returns, discounts</td></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/agent/yeyo_agent/guardrails.py">agent/yeyo_agent/guardrails.py</a></td><td>Model Armor on the way in and out, and policy checks before tools run</td></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/sql/03_live_update.sql">sql/03_live_update.sql</a></td><td>The live moment: a new product, a live embedding, then a sell-out</td></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/media/campaign.py">media/campaign.py</a></td><td>Nano Banana 2, then Nano Banana Pro over several turns, then Veo</td></tr>
+      <tr><td><a href="https://github.com/JamesTuttiett101/Project1/blob/main/google-yeyo/setup/setup.sh">setup/setup.sh</a></td><td>One-off setup, safe to re-run</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Built by James Tuttiett. YeYo is fictional; its data is Google's public, synthetic <code>thelook_ecommerce</code> dataset.</div>
+</footer>
+</body>
+</html>

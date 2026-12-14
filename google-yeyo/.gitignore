@@ -1,0 +1,5 @@
+agent/yeyo_agent/.env
+sql/rendered/
+media/out/
+__pycache__/
+*.pyc
