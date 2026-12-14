@@ -45,7 +45,14 @@ section[hidden]{display:none!important}
 .persona span{color:var(--muted);font-size:13.5px;display:block}
 .persona .uses{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .persona .uses strong{color:var(--teal);font-weight:600}
-.people{display:flex;gap:8px;margin-top:10px}
+.people{display:flex;gap:6px 4px;margin-top:6px;flex-wrap:wrap}
+.whocap{margin-top:12px;font-size:12px;font-weight:600;color:var(--muted)}
+.who{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:2px;cursor:pointer;font:inherit;width:52px;border-radius:10px}
+.who small{font-size:11.5px;color:var(--ink)}
+.who:hover .mini,.who:focus-visible .mini{outline:2px solid var(--duck);outline-offset:2px}
+.champ{display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);line-height:1.4}
+.champ .mini{width:38px;height:38px}
+.persona .mini{display:grid;place-items:center;font-size:16px;color:var(--teal);flex:0 0 auto}
 .mini{width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--ai);display:grid;place-items:center;font-weight:700;color:var(--teal);position:relative;flex:0 0 auto}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:620px;max-height:calc(100vh - 120px)}
@@ -206,7 +213,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
       <div class="persona"><div class="ph" data-persona="sarah">S</div>
         <div class="t"><b>Sarah Whitfield</b><span>Branch colleague, Harrogate · 22 years at Vera</span>
           <div class="uses">Uses the <strong>branch assistant</strong>, built on Agent Platform and opened from the Gemini Enterprise app she already uses for policy and product questions.</div>
-          <div class="people" style="flex-wrap:wrap"><div class="mini" data-persona="margaret" title="Margaret Ellison, 71">M</div><div class="mini" data-persona="frank" title="Frank Whitaker, 79">F</div><div class="mini" data-persona="callum" title="Callum Price, 24">C</div><div class="mini" data-persona="grace" title="Grace Adeyemi, 41">G</div><div class="mini" data-persona="doreen" title="Doreen Lockwood, 84">D</div><div class="mini" data-persona="leah" title="Leah Fairburn, 19">L</div><div class="mini" data-persona="tom" title="Tom Haigh, branch champion">T</div></div>
+          <div class="whocap">Today's customers · tap one to start</div><div class="people"><button type="button" class="who" data-say="Margaret Ellison is at my counter changing her address" title="Margaret Ellison, 71"><span class="mini" data-persona="margaret">M</span><small>Margaret</small></button><button type="button" class="who" data-say="Frank Whitaker is here paying in a cheque" title="Frank Whitaker, 79"><span class="mini" data-persona="frank">F</span><small>Frank</small></button><button type="button" class="who" data-say="Callum Price is here to pay in a cheque" title="Callum Price, 24"><span class="mini" data-persona="callum">C</span><small>Callum</small></button><button type="button" class="who" data-say="Grace Adeyemi is at the counter updating her phone number" title="Grace Adeyemi, 41"><span class="mini" data-persona="grace">G</span><small>Grace</small></button><button type="button" class="who" data-say="Doreen Lockwood wants to send £25,000 to a new payee today. Her nephew is with her" title="Doreen Lockwood, 84"><span class="mini" data-persona="doreen">D</span><small>Doreen</small></button><button type="button" class="who" data-say="Leah Fairburn is asking how to move some of her savings into crypto" title="Leah Fairburn, 19"><span class="mini" data-persona="leah">L</span><small>Leah</small></button></div><div class="champ"><span class="mini" data-persona="tom" title="Tom Haigh, branch champion">T</span><span>Tom Haigh, branch champion. He built the opening checklist helper waiting for approval on the Governance tab.</span></div>
         </div></div>
     </aside>
     <div class="chat" data-who="branch">
@@ -241,7 +248,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
       <div class="persona"><div class="ph" data-persona="daniel">D</div>
         <div class="t"><b>Daniel Hughes</b><span>Wealth advisor · covers five branches</span>
           <div class="uses">Uses the <strong>advisor copilot</strong> on Agent Platform: meeting briefs from BigQuery and the portfolio platform, and suitability notes he edits and signs.</div>
-          <div class="people"><div class="mini" data-persona="margaret" title="Margaret Ellison, 71">M</div><div class="mini" data-persona="martin" title="Martin Coles, 58">M</div><div class="mini" data-persona="patricia" title="Patricia Rowe, 66">P</div></div>
+          <div class="whocap">Today's clients · tap one to start</div><div class="people"><button type="button" class="who" data-say="Prepare my brief for Margaret Ellison's meeting" title="Margaret Ellison, 71"><span class="mini" data-persona="margaret">M</span><small>Margaret</small></button><button type="button" class="who" data-say="Prepare my brief for Martin Coles. He wants to put all three pensions into one" title="Martin Coles, 58"><span class="mini" data-persona="martin">M</span><small>Martin</small></button><button type="button" class="who" data-say="Prepare my brief for Patricia Rowe's savings review" title="Patricia Rowe, 66"><span class="mini" data-persona="patricia">P</span><small>Patricia</small></button></div>
         </div></div>
     </aside>
     <div class="chat" data-who="advisor">
@@ -498,6 +505,7 @@ async function value() {
 }
 
 /* bench: one more customer per outcome */
+$$(".who").forEach(b => b.onclick = () => { const sec = b.closest("main>section"); const chat = sec && sec.querySelector(".chat"); if (chat) send(chat, b.dataset.say); });
 $$(".bench select").forEach(sel => sel.onchange = () => { const v = sel.value; sel.value = ""; if (v) send(sel.closest(".chat"), v); });
 
 /* app: switch the signed-in customer */
