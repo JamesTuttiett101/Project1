@@ -72,11 +72,13 @@ def _retry(fn, attempts: int = 4):
 
 def make(key: str) -> tuple[bytes, float]:
     t = time.perf_counter()
-    r = _retry(lambda: _client().models.generate_content(
-        model=IMAGE_MODEL, contents=f"{PERSONAS[key]} {STYLE}",
-        config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
-                                           image_config=types.ImageConfig(aspect_ratio="1:1"))))
-    for part in r.candidates[0].content.parts:
-        if part.inline_data and part.inline_data.data:
-            return part.inline_data.data, round(time.perf_counter() - t, 1)
-    raise RuntimeError("The model returned no image; try again.")
+    for _ in range(3):  # the model sometimes answers in text only; asking again usually returns an image
+        r = _retry(lambda: _client().models.generate_content(
+            model=IMAGE_MODEL, contents=f"{PERSONAS[key]} {STYLE}",
+            config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
+                                               image_config=types.ImageConfig(aspect_ratio="1:1"))))
+        parts = (r.candidates[0].content.parts or []) if r.candidates and r.candidates[0].content else []
+        for part in parts:
+            if part.inline_data and part.inline_data.data:
+                return part.inline_data.data, round(time.perf_counter() - t, 1)
+    raise RuntimeError(f"The model returned no image for {key}; try again.")
