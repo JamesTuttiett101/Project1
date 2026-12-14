@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YeYo palette</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="monogram.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f5efe4;--ink:#221c16;--stone:#6b6153;--hair:#d9c8a5;--bronze:#86643a;--gold:#b08d57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Instrument Sans",Arial,sans-serif;padding:40px 16px}
+.w{max-width:1040px;margin:0 auto}
+.eb{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--bronze);display:flex;gap:12px;align-items:center}
+.eb::before{content:"";width:32px;height:1px;background:var(--gold)}
+h1{font:400 44px/1.05 "Instrument Serif",Georgia,serif;margin:10px 0 6px}
+p.l{color:var(--stone);max-width:44em;margin:0 0 28px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.s{background:#fffdf9;border:1px solid #e4daca}
+.c{height:110px;border-bottom:1px solid #e4daca}
+.t{padding:10px 12px;font-size:12.5px}
+.t b{display:block;font:400 18px/1.2 "Instrument Serif",serif}
+.t code{color:var(--stone)}
+.t span{display:block;color:var(--stone);margin-top:4px}
+h2{font:400 26px/1.1 "Instrument Serif",serif;margin:36px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fffdf9}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e4daca}
+th{font-weight:500;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--bronze)}
+.chip{display:inline-block;padding:3px 10px;font-size:13px}
+.tw{overflow-x:auto}
+ul{padding-left:18px}
+</style>
+</head>
+<body><div class="w">
+<div class="eb">YeYo brand</div>
+<h1>Cream, espresso, bronze and a little gold</h1>
+<p class="l">Warm cream does the work of white, espresso does the work of black, and bronze carries the brand. Antique gold is used like a stitch: thin rules, the monogram ring, an active state. Never as a fill, a gradient or body text.</p>
+<div class="g">
+  <div class="s"><div class="c" style="background:#f5efe4"></div><div class="t"><b>Cream</b><code>#F5EFE4</code><span>Page ground</span></div></div>
+  <div class="s"><div class="c" style="background:#fbf8f2"></div><div class="t"><b>Ivory</b><code>#FBF8F2</code><span>Panels, drawer, footer</span></div></div>
+  <div class="s"><div class="c" style="background:#ece3d3"></div><div class="t"><b>Parchment</b><code>#ECE3D3</code><span>Image tiles</span></div></div>
+  <div class="s"><div class="c" style="background:#221c16"></div><div class="t"><b>Espresso</b><code>#221C16</code><span>Text, buttons, bar</span></div></div>
+  <div class="s"><div class="c" style="background:#6b6153"></div><div class="t"><b>Taupe</b><code>#6B6153</code><span>Secondary text</span></div></div>
+  <div class="s"><div class="c" style="background:#86643a"></div><div class="t"><b>Bronze</b><code>#86643A</code><span>Monogram, small caps, hover</span></div></div>
+  <div class="s"><div class="c" style="background:#b08d57"></div><div class="t"><b>Antique gold</b><code>#B08D57</code><span>Hairlines and rules only</span></div></div>
+  <div class="s"><div class="c" style="background:#c9a96e"></div><div class="t"><b>Pale gold</b><code>#C9A96E</code><span>Text on espresso only</span></div></div>
+  <div class="s"><div class="c" style="background:#d9c8a5"></div><div class="t"><b>Gilt line</b><code>#D9C8A5</code><span>Borders, dividers</span></div></div>
+</div>
+<h2>Contrast (WCAG 2.1)</h2>
+<div class="tw"><table>
+<tr><th>Pair</th><th>Ratio</th><th>Use</th></tr>
+<tr><td><span class="chip" style="background:#f5efe4;color:#221c16">Espresso on cream</span></td><td>14.7 : 1</td><td>All body text</td></tr>
+<tr><td><span class="chip" style="background:#f5efe4;color:#6b6153">Taupe on cream</span></td><td>5.3 : 1</td><td>Secondary text (passes AA)</td></tr>
+<tr><td><span class="chip" style="background:#f5efe4;color:#86643a">Bronze on cream</span></td><td>4.7 : 1</td><td>Small caps, links, prices (passes AA)</td></tr>
+<tr><td><span class="chip" style="background:#ece3d3;color:#86643a">Bronze on parchment</span></td><td>4.2 : 1</td><td>Large text only (18px and up)</td></tr>
+<tr><td><span class="chip" style="background:#221c16;color:#c9a96e">Pale gold on espresso</span></td><td>7.5 : 1</td><td>Announcement bar, dark panels</td></tr>
+<tr><td><span class="chip" style="background:#f5efe4;color:#b08d57">Antique gold on cream</span></td><td>2.7 : 1</td><td>Never for text; rules and ornament only</td></tr>
+</table></div>
+<h2>Rules</h2>
+<ul>
+<li>One bronze or gold moment per view: the monogram, a thin rule above a card, or an active state. If three things are gold, nothing is.</li>
+<li>Buttons are espresso with cream type, square corners, small caps with wide tracking. On hover they turn bronze.</li>
+<li>Product photography sits on parchment so warm cream never fights a cool fabric.</li>
+<li>Red is kept for recording and errors. Green is kept for "connected". Neither appears on the shop floor.</li>
+</ul>
+</div></body>
+</html>

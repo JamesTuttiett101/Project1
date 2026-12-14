@@ -233,7 +233,47 @@ async def chat(body: ChatIn) -> dict:
     media, seen = _media_parts(body)
     out = await _run(shop_runner, shop_sessions, "yeyo", body.session_id, text, {"member_id": MEMBER}, media, seen)
     out.pop("state", None)
+    imgs = [p for p in media if p.inline_data and str(p.inline_data.mime_type).startswith("image/")]
+    if imgs:  # keep the shopper's latest photo for "See it styled"
+        LAST_PHOTOS[out["session_id"]] = [(p.inline_data.data, p.inline_data.mime_type) for p in imgs[:1]]
+        while len(LAST_PHOTOS) > 50:
+            LAST_PHOTOS.pop(next(iter(LAST_PHOTOS)))
+    out["has_photo"] = out["session_id"] in LAST_PHOTOS
     return out
+
+
+# ---------------------------------------------------------------- see it styled (Nano Banana Pro)
+
+LAST_PHOTOS: dict[str, list[tuple[bytes, str]]] = {}
+
+
+class StyleIn(BaseModel):
+    session_id: str | None = None
+    product_ids: list[int]
+
+
+@app.post("/api/visualise", dependencies=[Depends(guard)])
+def visualise(body: StyleIn) -> dict:
+    ids = list(dict.fromkeys(body.product_ids))[:2]
+    if not ids:
+        raise HTTPException(400, "Choose a piece to style")
+    prods = []
+    for pid in ids:
+        d = yt.product_details(pid)
+        if d.get("status") != "ok":
+            raise HTTPException(404, f"Unknown product {pid}")
+        prods.append(d["product"])
+    shots = []
+    if BUCKET:
+        for pid in ids:
+            b = _blob(pid)
+            if b.exists():
+                shots.append(b.download_as_bytes())
+    photos = LAST_PHOTOS.get(body.session_id or "", [])
+    img, prompt, secs, mode = media.styled_look(prods, photos, shots)
+    return {"image": "data:image/png;base64," + base64.b64encode(img).decode(), "mode": mode, "seconds": secs,
+            "model": media.IMAGE_PRO, "prompt": prompt, "used_photo": bool(photos), "packshots": len(shots),
+            "products": [{"product_id": p["product_id"], "name": p["name"], "colour": p["colour"]} for p in prods]}
 
 # ---------------------------------------------------------------- look matching (upload a photo)
 

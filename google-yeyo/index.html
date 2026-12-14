@@ -4,32 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YeYo × Gemini: a concierge, not a chatbot</title>
-<meta name="description" content="A working Gemini concierge for a fictional online clothing label: BigQuery grounding, house rules, Model Armor, look matching, Nano Banana, Veo and agent-to-agent commerce.">
+<meta name="description" content="A working Gemini concierge for a fictional online clothing label: BigQuery grounding, house rules, Model Armor, voice and photos, Nano Banana, Veo and agent-to-agent commerce.">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="brand/monogram.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14171f;--muted:#5b6270;--line:#e3e6ec;--bg:#ffffff;--soft:#f5f7fa;--blue:#1a5fd6;--green:#147a4a;--amber:#a65d00;--rose:#b3264a;--code:#0f1420;--codeink:#e8ecf3}
-@media (prefers-color-scheme: dark){:root{--ink:#eef1f6;--muted:#a4abb8;--line:#2a2f3a;--bg:#0e1117;--soft:#161a22;--blue:#7fb0ff;--green:#5fd3a0;--amber:#ffbe6b;--rose:#ff8fab;--code:#0a0d13;--codeink:#e8ecf3}}
+:root{--ink:#221c16;--muted:#6b6153;--line:#e4daca;--bg:#f5efe4;--soft:#fbf8f2;--blue:#86643a;--green:#3f6b4e;--amber:#b08d57;--rose:#9a3b2a;--code:#17120e;--codeink:#efe5d4;--gold:#b08d57;--hair:#d9c8a5}
+@media (prefers-color-scheme: dark){:root{--ink:#f1eadf;--muted:#a89a86;--line:#3a3027;--bg:#17120e;--soft:#211a14;--blue:#c9a96e;--green:#a9d3b4;--amber:#c9a96e;--rose:#f2b0a2;--code:#0f0b08;--codeink:#efe5d4;--gold:#c9a96e;--hair:#4a3d2f}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+::selection{background:#e6d6b4;color:#221c16}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
-header{padding:56px 0 28px;border-bottom:1px solid var(--line)}
-.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
-h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:10px 0 14px;letter-spacing:-.02em}
+header{padding:56px 0 28px;border-bottom:1px solid var(--hair)}
+.eyebrow{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:32px;height:1px;background:var(--gold)}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.02;margin:12px 0 16px;letter-spacing:-.01em}
 .lede{font-size:18px;color:var(--muted);max-width:720px;margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn{display:inline-block;padding:12px 18px;border-radius:0;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:500;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.primary:hover{background:var(--blue);border-color:var(--blue);color:var(--soft)}
 section{padding:40px 0;border-bottom:1px solid var(--line)}
-h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:32px;margin:0 0 6px}
 .sub{color:var(--muted);margin:0 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
-.card .who{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.card{border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:0;padding:18px;background:var(--soft)}
+.card .who{font-size:11.5px;font-weight:500;text-transform:uppercase;letter-spacing:.16em}
 .card h3{margin:6px 0 8px;font-size:18px}
 .card p{margin:0 0 10px;color:var(--muted);font-size:15px}
 .card ul{margin:0;padding-left:18px;font-size:15px}
-.c1 .who{color:var(--green)}.c2 .who{color:var(--blue)}.c3 .who{color:var(--rose)}
+.c1 .who,.c2 .who,.c3 .who{color:var(--blue)}
 .arch{display:grid;gap:10px}
 .lane{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:stretch}
 .lane .lab{font-weight:700;font-size:14px;padding:12px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
@@ -73,11 +81,11 @@ footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
     <p class="sub">One for each person in the room, and one for where e-commerce is going.</p>
     <div class="grid">
       <div class="card c3"><div class="who">VP Marketing & Digital</div><h3>Sells like your best stylist</h3>
-        <ul><li>Fit advice learned from returns, so the first size is the right one</li><li>One considered pairing, learned from what members buy together</li><li>Look matching: upload a photo, shop the look from the catalogue</li><li>Impact receipts, and a campaign from one product record with Nano Banana and Veo</li></ul></div>
+        <ul><li>Fit advice learned from returns, so the first size is the right one</li><li>One considered pairing, learned from what members buy together</li><li>Talk and show: a voice note and photos, answered with why a piece works, then See it styled with Nano Banana Pro</li><li>Impact receipts, and a campaign from one product record with Nano Banana and Veo</li></ul></div>
       <div class="card c1"><div class="who">Chief Data Officer</div><h3>Grounded in the warehouse, live</h3>
         <ul><li>Vector search inside BigQuery; no copy of the data elsewhere</li><li>A product launched and found in seconds; a size sells out and the next answer knows</li><li>What the data says: unmet demand, fit-driven returns, value by channel</li><li>The stylists' morning list, straight from BigQuery</li></ul></div>
       <div class="card c2"><div class="who">Head of Engineering</div><h3>Reasons, acts, stays inside the rules</h3>
-        <ul><li>13 tools chosen at run time, real reads and writes</li><li>House rules in code before any tool runs</li><li>Model Armor on every message in and every answer out</li><li>A trace of every call, its arguments and latency</li></ul></div>
+        <ul><li>14 tools chosen at run time, real reads and writes</li><li>House rules in code before any tool runs</li><li>Model Armor on every message in and every answer out</li><li>A trace of every call, its arguments and latency</li></ul></div>
       <div class="card c2"><div class="who">Finale</div><h3>Agents shopping for people</h3>
         <ul><li>A personal agent (the role Spark, Muse, dots or Instinct play) discovers YeYo</li><li>Talks to YeYo's concierge over the A2A protocol</li><li>Opens a UCP-style checkout; the member approves on her phone</li><li>The order lands in her profile, and her stylist follows up</li></ul></div>
     </div>
@@ -89,11 +97,11 @@ footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
     <h2>How it fits together</h2>
     <p class="sub">One Cloud Run service in London, one BigQuery dataset, one passcode.</p>
     <div class="arch">
-      <div class="lane"><div class="lab">People</div><div class="boxes"><div class="box b"><b>Storefront concierge</b><span>Gemini 3 Flash · 13 tools · photo look matching</span></div><div class="box b"><b>Stylists</b><span>morning list and live activity</span></div></div></div>
+      <div class="lane"><div class="lab">People</div><div class="boxes"><div class="box b"><b>Storefront concierge</b><span>Gemini 3 Flash · 14 tools · voice and photos</span></div><div class="box b"><b>Stylists</b><span>morning list and live activity</span></div></div></div>
       <div class="lane"><div class="lab">Agents</div><div class="boxes"><div class="box b"><b>A2A concierge</b><span>catalogue, stock, fit, holds; no personal data</span></div><div class="box a"><b>UCP-style checkout</b><span>/.well-known/ucp · sessions · signed consent</span></div></div></div>
       <div class="lane"><div class="lab">Guardrails</div><div class="boxes"><div class="box r"><b>Model Armor</b><span>injection, jailbreak, harmful content, sensitive data</span></div><div class="box a"><b>House rules in code</b><span>own orders only · hold limits · in stock · identified members</span></div></div></div>
       <div class="lane"><div class="lab">Data</div><div class="boxes"><div class="box g"><b>BigQuery</b><span>catalogue · stock by size · members · orders · returns · wishlists · concierge log</span></div><div class="box g"><b>Vector search</b><span>remote embedding model; no external index</span></div></div></div>
-      <div class="lane"><div class="lab">Media</div><div class="boxes"><div class="box b"><b>Nano Banana 2</b><span>product shots and campaign image</span></div><div class="box b"><b>Nano Banana Pro</b><span>multi-turn edits</span></div><div class="box b"><b>Veo 3.1</b><span>campaign film</span></div></div></div>
+      <div class="lane"><div class="lab">Media</div><div class="boxes"><div class="box b"><b>Nano Banana 2</b><span>product shots and campaign image</span></div><div class="box b"><b>Nano Banana Pro</b><span>multi-turn edits · See it styled</span></div><div class="box b"><b>Veo 3.1</b><span>campaign film</span></div></div></div>
     </div>
   </div>
 </section>

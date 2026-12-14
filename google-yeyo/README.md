@@ -4,14 +4,14 @@ A working demo for an early sales meeting with **YeYo**, a fictional online-only
 
 | Stakeholder | What they see |
 |---|---|
-| **Head of Engineering** | A Gemini agent choosing from 13 tools at run time, real tool calls into BigQuery, house rules in code it can't talk its way past, Model Armor on the way in and out, and a trace with every call and its latency |
+| **Head of Engineering** | A Gemini agent choosing from 14 tools at run time, real tool calls into BigQuery, house rules in code it can't talk its way past, Model Armor on the way in and out, and a trace with every call and its latency |
 | **Chief Data Officer** | Retrieval inside BigQuery (no copy of the data elsewhere); a new product launched and found in seconds; and what the data says across all members: unmet demand, fit-driven returns, and the value of each channel |
-| **VP Marketing & Digital** | Talk, type or show: a voice note and photos of an outfit go to Gemini together, and the reply explains why a piece works, adds one pairing, and buys only after an on-screen approval. Fit advice that stops returns before they happen, impact receipts, a considered upsell learned from what members buy together, look matching from a photo, and a campaign from one product record: Nano Banana 2, Nano Banana Pro, Veo |
+| **VP Marketing & Digital** | Talk, type or show: a voice note and photos of an outfit go to Gemini together, and the reply explains why a piece works, adds one pairing, and buys only after an on-screen approval. Fit advice that stops returns before they happen, impact receipts, a considered upsell learned from what members buy together, See it styled (Nano Banana Pro puts the recommended piece with the shopper's own photo), and a campaign from one product record: Nano Banana 2, Nano Banana Pro, Veo |
 | **Everyone (finale)** | A client's personal agent (the role Gemini Spark, Muse, dots or Instinct play) shopping YeYo over the A2A protocol and a UCP-style checkout, with the member approving on her phone |
 
 ## The pages (on jamestuttiett.uk/google-yeyo/)
 
-- **`shop/`** the YeYo storefront with the concierge in a side panel, a photo look-matcher, and **Under the hood**: agent trace, BigQuery live, What the data says, Stylists, Campaign, Setup.
+- **`shop/`** the YeYo storefront with the concierge in a side panel, voice notes and photos, See it styled, and **Under the hood**: agent trace, BigQuery live, What the data says, Stylists, Campaign, Setup.
 - **`agents/`** the agent-to-agent finale: Amelia's phone, the exchanges between the agents, and what YeYo's stylists see.
 
 Both talk to one Cloud Run service you deploy into your own Google Cloud project. Every call needs your passcode.
@@ -27,7 +27,7 @@ google-yeyo/
 ├── sql/                       embeddings, the live product launch, a search check
 ├── agent/yeyo_agent/          the concierge (agent.py), its tools (tools.py), guardrails (guardrails.py)
 ├── server/                    FastAPI service for Cloud Run: chat, A2A, UCP-style checkout,
-│                              personal agent, insights, look matching, media
+│                              personal agent, insights, See it styled, media
 ├── deploy/deploy.sh           one-command deploy to Cloud Run in London
 ├── shop/ agents/              the two pages
 ├── media/campaign.py          the campaign pipeline from the command line

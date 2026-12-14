@@ -9,23 +9,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f4f1ec;--ink:#191816;--stone:#6f6a62;--line:#e1dcd3;--dark:#101318;--dark2:#181d24;--dline:#2a313b;--dink:#e8ecf1;--dmuted:#97a2b0;--ok:#2f6b4f;--brass:#8c6d42}
+:root{--paper:#f5efe4;--ivory:#fbf8f2;--card:#fffdf9;--ink:#221c16;--stone:#6b6153;--line:#e4daca;--hair:#d9c8a5;--brass:#86643a;--bronze:#86643a;--gold:#b08d57;--goldl:#c9a96e;--dark:#17120e;--dark2:#211a14;--dline:#3a3027;--dink:#f1eadf;--dmuted:#a89a86;--ok:#3f6b4e;--agent:#3a4350}
+::selection{background:#e6d6b4;color:var(--ink)}
+:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Instrument Sans",-apple-system,"Segoe UI",Arial,sans-serif}
 button,input{font:inherit;color:inherit}
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(4vw,16px);border-bottom:1px solid var(--hair)}
 .logo{display:flex;align-items:center;gap:10px;font:400 20px/1 "Instrument Serif",Georgia,serif;letter-spacing:.32em;text-decoration:none;color:inherit}
-.logo .mono{width:30px;height:30px;flex:0 0 auto}
+.logo .mono{width:30px;height:30px;flex:0 0 auto;color:var(--bronze)}
 .top h1{font:400 26px/1 "Instrument Serif",serif;margin:0;flex:1}
 .pill{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--stone)}
-.pill.on{color:var(--ok);border-color:#b9d6c6;background:#eef6f1}
-.lnk{background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;font-size:14px}
+.pill.on{color:var(--ok);border-color:#bcd3c1;background:#eef3ea}
+.lnk{background:none;border:0;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;cursor:pointer;padding:6px 0;font-size:14px}
 .intro{padding:12px max(4vw,16px) 0;color:var(--stone);max-width:1100px;margin:0}
 .grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:16px max(4vw,16px) 28px;align-items:start}
 @media (max-width:1100px){.grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}.side{grid-column:1/-1}}
 @media (max-width:720px){.grid{grid-template-columns:1fr}}
 h2{font:400 22px/1.1 "Instrument Serif",serif;margin:0 0 8px}
-.phone{background:#111;border-radius:38px;padding:12px;box-shadow:0 20px 50px #0003;position:sticky;top:12px}
+.phone{background:#1c1814;border-radius:38px;padding:12px;box-shadow:0 20px 50px #0003;position:sticky;top:12px}
 .screen{background:#f7f7f8;border-radius:28px;height:min(720px,82vh);display:flex;flex-direction:column;overflow:hidden;position:relative;color:#16171a}
 .ph{padding:16px 16px 10px;background:#fff;border-bottom:1px solid #e7e7ea}
 .ph b{display:block;font-weight:600}
@@ -33,7 +35,7 @@ h2{font:400 22px/1.1 "Instrument Serif",serif;margin:0 0 8px}
 .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msgs>*{flex-shrink:0}
 .m{max-width:86%;padding:9px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
-.m.u{align-self:flex-end;background:#2b5cd6;color:#fff;border-bottom-right-radius:4px}
+.m.u{align-self:flex-end;background:var(--agent);color:#fff;border-bottom-right-radius:4px}
 .m.a{align-self:flex-start;background:#fff;border:1px solid #e7e7ea;border-bottom-left-radius:4px}
 .m.sys{align-self:center;background:none;color:#6b6e76;font-size:12.5px;text-align:center}
 .m .meta{display:block;font-size:11px;color:#8a8d95;margin-top:3px}
@@ -41,7 +43,7 @@ h2{font:400 22px/1.1 "Instrument Serif",serif;margin:0 0 8px}
 .chip{flex:0 0 auto;border:1px solid #dcdce1;background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer}
 form{display:flex;gap:8px;padding:10px 12px 14px;background:#fff}
 form input{flex:1;border:1px solid #dcdce1;border-radius:999px;padding:10px 14px;font-size:16px}
-form button{border:0;background:#2b5cd6;color:#fff;border-radius:999px;padding:0 16px;cursor:pointer}
+form button{border:0;background:var(--agent);color:#fff;border-radius:999px;padding:0 16px;cursor:pointer}
 form .ib{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #dcdce1;background:#fff;color:#16171a;cursor:pointer;padding:0;flex:0 0 auto;align-self:center}
 #mic[aria-pressed=true]{background:#c0392b;border-color:#c0392b;color:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -70,27 +72,28 @@ form .ib{display:grid;place-items:center;width:40px;height:40px;border-radius:50
 .turn h4{margin:0 0 8px;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
 .ex{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:7px 0;border-top:1px dashed var(--dline);font-size:13px}
 .bd{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}
-.b-UCP{background:#1e3a66;color:#a9c8ff}.b-A2A{background:#2f2350;color:#cdb8ff}.b-Consent{background:#173b2c;color:#8fe3b8}.b-Tool{background:#3a2f12;color:#ffd58a}
-.ex code{font-size:12px;color:#cfe0f5;overflow-wrap:anywhere}
+.b-UCP{background:#2a3138;color:#b9c9d6}.b-A2A{background:#3b2d1a;color:#e3c48d}.b-Consent{background:#1f3326;color:#a9d3b4}.b-Tool{background:#3a2a24;color:#e8c0a8}
+.ex code{font-size:12px;color:#e8dcc8;overflow-wrap:anywhere}
 .st{color:var(--dmuted);font-variant-numeric:tabular-nums}
 details summary{cursor:pointer;color:var(--dmuted);font-size:12px;margin-top:3px}
-pre{margin:4px 0 0;background:#0a0e14;border:1px solid var(--dline);border-radius:7px;padding:8px 10px;overflow-x:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfe0f5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px}
-.note{font-size:12px;color:#8fe3b8;margin-top:2px}
-.side .card{background:#fff;border:1px solid var(--line);padding:14px 16px;margin-bottom:14px}
+pre{margin:4px 0 0;background:#0f0b08;border:1px solid var(--dline);border-radius:7px;padding:8px 10px;overflow-x:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e8dcc8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px}
+.note{font-size:12px;color:#a9d3b4;margin-top:2px}
+.side .card{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--gold);padding:14px 16px;margin-bottom:14px}
 .side ul{margin:6px 0 0;padding-left:18px}
 .side li{margin:4px 0}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--stone);font-weight:600}
-tr.agent td{background:#f3efe6}
-.tag{font-size:11px;font-weight:600;color:var(--brass)}
-.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:9px 14px;cursor:pointer}
-dialog{border:1px solid var(--line);padding:20px;max-width:min(460px,92vw);background:var(--paper)}
-dialog::backdrop{background:#0007}
+tr.agent td{background:#f1e8d6}
+.tag{font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--bronze)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:10px 16px;cursor:pointer;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase}
+.btn:hover{background:var(--bronze);border-color:var(--bronze)}
+dialog{border:1px solid var(--hair);border-top:2px solid var(--gold);padding:20px;max-width:min(460px,92vw);background:var(--paper)}
+dialog::backdrop{background:#17120eb3}
 dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px;background:#fff}
-.err{color:#a13d2d;font-size:13px;min-height:1.2em;margin-top:8px}
+dialog input{width:100%;border:1px solid var(--line);padding:10px;font-size:16px;background:var(--card)}
+.err{color:#9a3b2a;font-size:13px;min-height:1.2em;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
 </head>

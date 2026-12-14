@@ -75,6 +75,37 @@ def packshot(product: dict) -> tuple[bytes, float]:
     return _first_image(r), round(time.perf_counter() - t, 1)
 
 
+def styled_look(products: list[dict], photos: list[tuple[bytes, str]], packshots: list[bytes]) -> tuple[bytes, str, float, str]:
+    """See it styled: Nano Banana Pro puts the recommended piece(s) with the shopper's own outfit.
+
+    With a shopper photo it edits that photo; without one it makes a quiet editorial image of the
+    pieces styled together. Product packshots, when they exist, keep colour and cut true to the catalogue.
+    """
+    names = " and ".join(f"the {p['colour']} {p['name']} ({p['material']})" for p in products)
+    if photos:
+        mode = "with your photo"
+        prompt = (f"The first image is a shopper's own photo. The images after it are YeYo catalogue shots. "
+                  f"Show how {names} would look with what they are wearing. If a person is in the photo, keep the "
+                  "same person, face, hair, build, pose and setting, and dress them in the YeYo piece in place of the "
+                  "garment it would replace; keep the rest of their outfit. If the photo shows clothes alone, make a "
+                  "neat flat lay of their pieces with the YeYo piece. Match the catalogue colour, fabric and cut exactly. "
+                  "Soft natural light, calm and premium. No text, no logos.")
+    else:
+        mode = "editorial"
+        prompt = (f"Quiet editorial fashion photograph of {names}, styled together on a model in a calm, warm, "
+                  "minimal interior with soft daylight. Cream, stone and bronze tones. Match the catalogue colour, "
+                  "fabric and cut exactly. No text, no logos.")
+    parts: list = [types.Part.from_bytes(data=b, mime_type=m) for b, m in photos[:1]]
+    parts += [types.Part.from_bytes(data=b, mime_type="image/png") for b in packshots[:2]]
+    parts.append(prompt)
+    t = time.perf_counter()
+    r = _global().models.generate_content(
+        model=IMAGE_PRO, contents=parts,
+        config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
+                                           image_config=types.ImageConfig(aspect_ratio="4:5")))
+    return _first_image(r), prompt, round(time.perf_counter() - t, 1), mode
+
+
 def edit_turn(turn: int) -> tuple[bytes, str, float]:
     if _state["image"] is None:
         raise RuntimeError("Create the hero image first.")
