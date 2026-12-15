@@ -266,12 +266,12 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
     <aside>
       <div class="persona"><div class="ph" data-persona="daniel">D</div>
         <div class="t"><b>Daniel Hughes</b><span>Wealth advisor · covers five branches</span>
-          <div class="uses">Uses the <strong>advisor copilot</strong> on Agent Platform: meeting briefs from BigQuery and the portfolio platform, and suitability notes he edits and signs.</div>
+          <div class="uses">Uses the <strong>Advisor Agent</strong> on Agent Platform: meeting briefs from BigQuery and the portfolio platform, and suitability notes he edits and signs.</div>
           <div class="whocap">Today's clients · tap one to start</div><div class="people"><button type="button" class="who" data-say="Prepare my brief for Margaret Ellison's meeting" title="Margaret Ellison, 71"><span class="mini" data-persona="margaret">M</span><small>Margaret</small></button><button type="button" class="who" data-say="Prepare my brief for Martin Coles. He wants to put all three pensions into one" title="Martin Coles, 58"><span class="mini" data-persona="martin">M</span><small>Martin</small></button><button type="button" class="who" data-say="Prepare my brief for Patricia Rowe's savings review" title="Patricia Rowe, 66"><span class="mini" data-persona="patricia">P</span><small>Patricia</small></button></div>
         </div></div>
     </aside>
     <div class="chat" data-who="advisor">
-      <header><div><b>Advisor copilot</b><small>Drafts only. The advisor decides and signs.</small></div><span class="where">Gemini · BigQuery EU · Model Armor</span></header>
+      <header><div><b>Advisor Agent</b><small>Drafts only. The advisor decides and signs.</small></div><span class="where">Gemini · BigQuery EU · Model Armor</span></header>
       <div class="msgs"></div>
       <div class="bench"><label for="bench-advisor">Try another client</label><select id="bench-advisor">
         <option value="">Choose…</option>
@@ -283,7 +283,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
         <button class="q" type="button">After her risk assessment I intend to recommend using £20,000 of this year's ISA allowance in the managed Stocks and Shares ISA, keeping £15,000 instant access. Draft the suitability note.</button>
         <button class="q" type="button">Prepare a brief for Frank Whitaker</button>
       </div>
-      <form class="send"><input placeholder="Ask the advisor copilot" aria-label="Message the advisor copilot"><button class="btn" type="submit">Send</button></form>
+      <form class="send"><input placeholder="Ask the Advisor Agent" aria-label="Message the Advisor Agent"><button class="btn" type="submit">Send</button></form>
     </div>
     <div class="side"><details class="logline"><summary><span class="more">View log</span><b>Logged to BigQuery EU</b> · Model Armor on</summary><div class="log" data-log></div></details></div>
   </div>
@@ -402,7 +402,7 @@ async function api(path, opts = {}) {
   let b = {}; try { b = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(b.detail || ("HTTP " + r.status)); return b;
 }
-const AGENT_NAMES = { "AG-BRANCH": "Branch assistant", "AG-ADVISOR": "Advisor copilot", "AG-APP": "App agent", "AG-ASSIST": "Agent Assist", "AG-STUDIO": "Campaign studio", "AG-FAQ": "FAQ assistant (Claude)", "GOVERNANCE": "Governance" };
+const AGENT_NAMES = { "AG-BRANCH": "Branch assistant", "AG-ADVISOR": "Advisor Agent", "AG-APP": "App agent", "AG-ASSIST": "Agent Assist", "AG-STUDIO": "Campaign studio", "AG-FAQ": "FAQ assistant (Claude)", "GOVERNANCE": "Governance" };
 const OUT = { suggested: "Suggested", booked: "Booked", blocked: "Blocked", routed_to_specialist: "Routed to support", draft: "Draft", approved_by_advisor: "Approved by advisor", approved: "Approved", answered: "Answered", not_eligible: "Not eligible" };
 const time = s => { try { return new Date(s).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
 
@@ -629,7 +629,7 @@ $("#mkimg").onclick = async () => { const keys = ["sarah", "margaret", "frank", 
   n.textContent = failed.length ? `Done, except ${failed.join(", ")}: press again to retry those (finished faces are kept).` : "Done. Images are AI-generated with Nano Banana 2."; imagesOn = true; $$("[data-persona] img").forEach(i => i.remove()); personas(); };
 $("#reset").onclick = async () => { try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; $("#camp").textContent = ""; $("#promo").hidden = true; $("#camplast").hidden = false; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); setApp("V-1003"); } catch (e) { $("#cerr").textContent = e.message; } };
 function greet() { const b = $('[data-who="branch"] .msgs'); if (!b.children.length) addMsg(b, "a", "Morning, Sarah. Tell me who's at your counter and I'll pull up what you need.", "Assistant");
-  const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", "Morning, Daniel. You have a new referral from Harrogate. Want the brief?", "Copilot");
+  const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", "Morning, Daniel. You have a new referral from Harrogate. Want the brief?", "Advisor Agent");
   const p = $('[data-who="app"] .msgs'); if (!p.children.length) addMsg(p, "a", "Hi Jordan. How can I help with your money today?", "Vera"); }
 greet(); connect().then(r => { if (r !== true) openDlg(); });
 }

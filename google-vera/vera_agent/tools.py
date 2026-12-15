@@ -1,7 +1,7 @@
 """Tools for Vera's agents. Every fact comes from Vera's data in BigQuery (EU).
 
 - BRANCH_TOOLS   the branch colleague assistant (Sarah, Harrogate)
-- ADVISOR_TOOLS  the advisor copilot (Daniel)
+- ADVISOR_TOOLS  the Advisor Agent (Daniel)
 - APP_TOOLS      the app savings and retention agent (the signed-in customer, Jordan)
 
 Branch colleagues give guidance and make referrals. Only qualified advisors give
@@ -232,7 +232,7 @@ def book_advisor(customer_id: str, reason: str, customer_agreed: bool, tool_cont
         f"{reason}; customer agreed; {slot}", "booked")
     return {"status": "ok", "referral_id": ref, "advisor": adviser, "slot": slot,
             "next": "The adviser gets a brief before the meeting." if family == "mortgage"
-            else "Daniel's copilot will prepare the meeting brief."}
+            else "The Advisor Agent will prepare Daniel's meeting brief."}
 
 
 CARE_ROUTES = {
@@ -311,7 +311,7 @@ def product_guide(question: str) -> dict:
     return {"status": "ok", "products": _clean(rows)}
 
 
-# ------------------------------------------------------------ advisor copilot
+# ------------------------------------------------------------ Advisor Agent
 
 def find_client(name: str, tool_context: ToolContext) -> dict:
     """Finds a client by name so the advisor can open their brief.
@@ -424,7 +424,7 @@ def draft_suitability_note(customer_id: str, recommendation_summary: str, tool_c
             f"Risks explained: the value of investments can fall as well as rise; the client may get back less "
             f"than they invest.\n"
             f"Costs: as per the illustration provided.\n"
-            f"Status: DRAFT prepared by the advisor copilot. Requires adviser review and approval.")
+            f"Status: DRAFT prepared by the Advisor Agent. Requires adviser review and approval.")
     note_id = _ref("SN")
     _insert("suitability_notes", {"note_id": note_id, "customer_id": customer_id,
                                   "advisor_id": tool_context.state.get("colleague_id", "A-DANIEL"),

@@ -64,7 +64,7 @@ AGENTS = [
     # agent_id, name, layer, model, owner, status, data_scope, risk_tier
     ("AG-BRANCH", "Branch colleague assistant", "Agent Platform, published in Gemini Enterprise",
      "Gemini 3 Flash", "Head of Branch Network", "approved", "Own-branch customers, products, notes", "Medium"),
-    ("AG-ADVISOR", "Advisor copilot", "Agent Platform, published in Gemini Enterprise",
+    ("AG-ADVISOR", "Advisor Agent", "Agent Platform, published in Gemini Enterprise",
      "Gemini 3 Flash", "Director of Wealth", "approved", "Referred customers, holdings, suitability notes", "High"),
     ("AG-APP", "App savings and retention agent", "Gemini Enterprise for CX",
      "Gemini 3 Flash", "Head of Digital", "approved", "Signed-in customer only", "Medium"),

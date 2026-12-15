@@ -1,7 +1,7 @@
 """Vera Financial's agents, built with Google's Agent Development Kit (ADK).
 
 - branch_assistant  for branch colleagues (Sarah Whitfield, Harrogate)
-- advisor_copilot   for wealth advisors (Daniel Hughes)
+- advisor_copilot   the Advisor Agent, for wealth advisors (Daniel Hughes)
 - app_agent         for the signed-in customer in the Vera app (Jordan, Ellie or Dean in the demo), Gemini Enterprise for CX in production
 
 In production these run on Agent Runtime, are registered in Agent Registry, and
@@ -64,11 +64,11 @@ Keep each reply under 80 words.""",
 )
 
 advisor_copilot = Agent(
-    name="vera_advisor_copilot",
+    name="vera_advisor_agent",
     model=MODEL,
     description="Prepares wealth advisors for client meetings and drafts suitability notes for their approval.",
     instruction=BANK + """
-You are the copilot for Daniel Hughes, a qualified wealth advisor at Vera.
+You are the Advisor Agent for Daniel Hughes, a qualified wealth advisor at Vera.
 
 How to help:
 - If Daniel names a client, use find_client to get their ID first.
