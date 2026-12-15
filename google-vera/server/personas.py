@@ -37,7 +37,7 @@ PERSONAS = {
     "aisha": "Aisha, 34, and Ben, 36, a couple at their kitchen table looking at a phone together, about to buy "
              "their first home, hopeful.",
     "jordan": "Jordan, 29, a physiotherapist in a casual jacket, looking at his phone on a city street at dusk.",
-    "callum": "Callum, 24, a graduate trainee in a smart jumper, at a bank counter, relaxed and friendly.",
+    "callum": "A man in his mid twenties with short brown hair, wearing a navy crew-neck jumper, standing in a bright modern bank branch, friendly and at ease.",
     "grace": "Grace, 41, a ward sister in a navy coat over her uniform, at a bank counter after a shift, practical "
              "and warm.",
     "doreen": "Doreen, 84, a retired dressmaker in a lilac coat and knitted hat, at a bank counter holding a "
@@ -72,9 +72,10 @@ def _retry(fn, attempts: int = 4):
 
 def make(key: str) -> tuple[bytes, float]:
     t = time.perf_counter()
-    for _ in range(3):  # the model sometimes answers in text only; asking again usually returns an image
+    for n in range(3):  # the model sometimes answers in text only; asking again, then more plainly, usually returns an image
+        prompt = f"{PERSONAS[key]} {STYLE}" if n < 2 else f"Generate one square portrait photograph. {PERSONAS[key]}"
         r = _retry(lambda: _client().models.generate_content(
-            model=IMAGE_MODEL, contents=f"{PERSONAS[key]} {STYLE}",
+            model=IMAGE_MODEL, contents=prompt,
             config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
                                                image_config=types.ImageConfig(aspect_ratio="1:1"))))
         parts = (r.candidates[0].content.parts or []) if r.candidates and r.candidates[0].content else []
