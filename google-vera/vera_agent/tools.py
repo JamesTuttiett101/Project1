@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any
 
@@ -29,9 +31,52 @@ def _bq() -> bigquery.Client:
     return bigquery.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT"))
 
 
+# Tables the demo writes to. Everything else (customers, accounts, signals, notes, products, branches) only
+# changes when setup.sh rebuilds the data, so reads of those are kept in memory for a few minutes.
+_CHANGING = ("referrals", "compliance_log", "agents", "appointments", "suitability_notes", "callbacks",
+             "security_events")
+_KEEP_SECONDS = int(os.environ.get("VERA_CACHE_SECONDS", "600"))
+_kept: dict[tuple, tuple[float, list[dict[str, Any]]]] = {}
+_warmed_at = 0.0
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="vera-bq")
+_WARM_POOL = ThreadPoolExecutor(max_workers=12, thread_name_prefix="vera-warm")
+
+
+def _query(sql: str, params: list | None = None) -> list[dict[str, Any]]:
+    cfg = bigquery.QueryJobConfig(query_parameters=params or [])
+    client = _bq()
+    if os.environ.get("VERA_BQ_LEGACY") or not hasattr(client, "query_and_wait"):
+        return [dict(r) for r in client.query(sql, job_config=cfg).result()]
+    return [dict(r) for r in client.query_and_wait(sql, job_config=cfg)]  # one round trip for small queries
+
+
+def _keepable(sql: str) -> bool:
+    head = sql.lstrip()[:6].upper()
+    return head == "SELECT" and "CURRENT_" not in sql.upper() and not any(f".{t}`" in sql for t in _CHANGING)
+
+
 def _rows(sql: str, params: list | None = None) -> list[dict[str, Any]]:
-    job = _bq().query(sql, job_config=bigquery.QueryJobConfig(query_parameters=params or []))
-    return [dict(r) for r in job.result()]
+    if not _KEEP_SECONDS or not _keepable(sql):
+        return _query(sql, params)
+    key = (sql, tuple((getattr(p, "name", None), getattr(p, "value", None)) for p in params or []))
+    hit = _kept.get(key)
+    if hit and time.monotonic() - hit[0] < _KEEP_SECONDS:
+        return [dict(r) for r in hit[1]]
+    rows = _query(sql, params)
+    _kept[key] = (time.monotonic(), rows)
+    return [dict(r) for r in rows]
+
+
+def forget() -> None:
+    """Drops the in-memory copies, so the next warm-up reads everything again. Reset calls this."""
+    global _warmed_at
+    _kept.clear()
+    _warmed_at = 0.0
+
+
+def _together(*jobs):
+    """Runs independent reads or writes at the same time and returns their results in order."""
+    return [f.result() for f in [_POOL.submit(j) for j in jobs]]
 
 
 def _clean(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -106,6 +151,70 @@ def _signals(customer_id: str) -> list[dict]:
                         [P("c", "STRING", customer_id)]))
 
 
+def _investments(customer_id: str) -> list[dict]:
+    return _clean(_rows(f"""SELECT p.name AS product, i.value_gbp FROM `{DATASET}.investments` i
+                            JOIN `{DATASET}.products` p USING (product_id) WHERE i.customer_id = @c""",
+                        [P("c", "STRING", customer_id)]))
+
+
+def _branch_notes(customer_id: str) -> list[dict]:
+    return _clean(_rows(f"SELECT noted_on, type, text FROM `{DATASET}.notes` WHERE customer_id = @c "
+                        f"AND type != 'vulnerability' ORDER BY noted_on DESC", [P("c", "STRING", customer_id)]))
+
+
+def _all_notes(customer_id: str) -> list[dict]:
+    return _clean(_rows(f"SELECT text FROM `{DATASET}.notes` WHERE customer_id = @c",
+                        [P("c", "STRING", customer_id)]))
+
+
+def _risk(customer_id: str) -> str:
+    return ((_rows(f"SELECT risk_profile FROM `{DATASET}.customers` WHERE customer_id = @c",
+                   [P("c", "STRING", customer_id)]) or [{}])[0].get("risk_profile") or "")
+
+
+def _at_branch(branch: str, name: str) -> list[dict]:
+    return _clean(_rows(f"""SELECT customer_id, name, age FROM `{DATASET}.customers`
+                            WHERE branch_id = @b AND LOWER(name) LIKE LOWER(@n) ORDER BY name LIMIT 5""",
+                        [P("b", "STRING", branch), P("n", "STRING", f"%{name.strip()}%")]))
+
+
+def _any_client(name: str) -> list[dict]:
+    return _clean(_rows(f"""SELECT c.customer_id, c.name, c.age, b.name AS branch FROM `{DATASET}.customers` c
+                            LEFT JOIN `{DATASET}.branches` b USING (branch_id)
+                            WHERE c.name IS NOT NULL AND LOWER(c.name) LIKE LOWER(@n) ORDER BY c.name LIMIT 5""",
+                        [P("n", "STRING", f"%{name.strip()}%")]))
+
+
+WARM_CUSTOMERS = {"V-1001": "Margaret Ellison", "V-1002": "Frank Whitaker", "V-1003": "Jordan Reid",
+                  "V-9001": "Callum Price", "V-9002": "Grace Adeyemi", "V-9003": "Doreen Lockwood",
+                  "V-9004": "Leah Fairburn", "V-9005": "Martin Coles", "V-9006": "Patricia Rowe",
+                  "V-9007": "Ellie Brooks", "V-9008": "Dean Walker"}
+
+
+def warm() -> dict:
+    """Reads the demo customers' unchanging data once, so the first click of a run is as quick as the rest.
+    The page calls this when it connects. Safe to call often: it does the work at most every five minutes."""
+    global _warmed_at
+    if _warmed_at and time.monotonic() - _warmed_at < 300:
+        return {"status": "already_warm", "kept": len(_kept)}
+    _warmed_at = time.monotonic()
+    t0 = time.perf_counter()
+    jobs = []
+    for cid, name in WARM_CUSTOMERS.items():
+        jobs += [lambda c=cid: _profile(c), lambda c=cid: _accounts(c), lambda c=cid: _signals(c),
+                 lambda c=cid: care_flags(c), lambda c=cid: customer_branch(c), lambda c=cid: _investments(c),
+                 lambda c=cid: _branch_notes(c), lambda c=cid: _all_notes(c), lambda c=cid: _risk(c),
+                 lambda n=name: _at_branch("B001", n), lambda n=name: _any_client(n)]
+    failed = 0
+    for f in [_WARM_POOL.submit(j) for j in jobs]:
+        try:
+            f.result()
+        except Exception:  # noqa: BLE001  warming is a nicety; a miss just means that read runs later
+            failed += 1
+    return {"status": "warm", "reads": len(jobs), "failed": failed, "kept": len(_kept),
+            "ms": round((time.perf_counter() - t0) * 1000)}
+
+
 # ------------------------------------------------------------ branch colleague assistant
 
 def find_customer(name: str, tool_context: ToolContext) -> dict:
@@ -117,11 +226,7 @@ def find_customer(name: str, tool_context: ToolContext) -> dict:
     Returns:
         Up to five matching customers at the colleague's own branch.
     """
-    branch = tool_context.state.get("branch_id", "B001")
-    rows = _rows(f"""SELECT customer_id, name, age FROM `{DATASET}.customers`
-                     WHERE branch_id = @b AND LOWER(name) LIKE LOWER(@n) ORDER BY name LIMIT 5""",
-                 [P("b", "STRING", branch), P("n", "STRING", f"%{name.strip()}%")])
-    return {"status": "ok", "customers": _clean(rows)}
+    return {"status": "ok", "customers": _at_branch(tool_context.state.get("branch_id", "B001"), name)}
 
 
 def customer_snapshot(customer_id: str, tool_context: ToolContext) -> dict:
@@ -134,15 +239,13 @@ def customer_snapshot(customer_id: str, tool_context: ToolContext) -> dict:
     Returns:
         Profile, accounts, investments held, data signals and care flags.
     """
-    prof = _profile(customer_id)
+    prof, accts, inv, sigs, flags = _together(
+        lambda: _profile(customer_id), lambda: _accounts(customer_id), lambda: _investments(customer_id),
+        lambda: _signals(customer_id), lambda: care_flags(customer_id))
     if not prof:
         return {"status": "not_found", "customer_id": customer_id}
-    inv = _clean(_rows(f"""SELECT p.name AS product, i.value_gbp FROM `{DATASET}.investments` i
-                           JOIN `{DATASET}.products` p USING (product_id) WHERE i.customer_id = @c""",
-                       [P("c", "STRING", customer_id)]))
-    flags = care_flags(customer_id)
-    return {"status": "ok", "customer": prof, "accounts": _accounts(customer_id), "investments": inv,
-            "signals": _signals(customer_id), "care_flags": flags,
+    return {"status": "ok", "customer": prof, "accounts": accts, "investments": inv,
+            "signals": sigs, "care_flags": flags,
             "needs_extra_care": bool(flags)}
 
 
@@ -172,7 +275,7 @@ def suggest_conversation(customer_id: str, tool_context: ToolContext) -> dict:
             "you_can_say": (f"{first}, I noticed you keep a healthy balance in your current account. "
                             "Would it help to talk to one of our advisors about whether some of it could work harder? "
                             "There's no cost for the first meeting and no obligation."),
-            "do_not_say": "Do not recommend a product, quote returns or say what she should do with the money.",
+            "do_not_say": "Do not recommend a product, quote returns or say what they should do with the money.",
             "advisor_needed": True,
             "estimated_idle_gbp": round(idle, -2),
         }
@@ -184,7 +287,7 @@ def suggest_conversation(customer_id: str, tool_context: ToolContext) -> dict:
             "you_can_say": (f"{first}, I can see your fixed rate ends in a few weeks. Would it help to book a chat "
                             "with our mortgage adviser so you can look at your options before it does? "
                             "There's no obligation."),
-            "do_not_say": "Do not quote a new rate or say which deal she should take. Only the adviser can.",
+            "do_not_say": "Do not quote a new rate or say which deal to take. Only the adviser can.",
             "advisor_needed": True, "specialist": "Mortgage adviser",
         }
     elif "transfers_to_other_bank" in sigs:
@@ -221,15 +324,17 @@ def book_advisor(customer_id: str, reason: str, customer_agreed: bool, tool_cont
         "A-DANIEL", "Daniel Hughes")
     slot = f"{slot_day:%A %-d %B}, {'14:00' if family == 'mortgage' else '10:30'}, Harrogate branch"
     ref = _ref("RF")
-    _insert("referrals", {"referral_id": ref, "created_at": _now(), "customer_id": customer_id,
-                          "colleague_id": tool_context.state.get("colleague_id"),
-                          "branch_id": tool_context.state.get("branch_id", "B001"), "channel": "branch",
-                          "reason": reason, "product_family": family, "status": "booked",
-                          "invested_gbp": None, "advisor_id": adviser_id, "outcome_at": None})
-    _insert("appointments", {"appointment_id": _ref("AP"), "customer_id": customer_id, "advisor_id": adviser_id,
-                             "slot": slot, "reason": reason, "created_at": _now()})
-    log("AG-BRANCH", tool_context.state.get("colleague_id"), customer_id, "book_advisor",
-        f"{reason}; customer agreed; {slot}", "booked")
+    colleague, branch = tool_context.state.get("colleague_id"), tool_context.state.get("branch_id", "B001")
+    _together(
+        lambda: _insert("referrals", {"referral_id": ref, "created_at": _now(), "customer_id": customer_id,
+                                      "colleague_id": colleague, "branch_id": branch, "channel": "branch",
+                                      "reason": reason, "product_family": family, "status": "booked",
+                                      "invested_gbp": None, "advisor_id": adviser_id, "outcome_at": None}),
+        lambda: _insert("appointments", {"appointment_id": _ref("AP"), "customer_id": customer_id,
+                                         "advisor_id": adviser_id, "slot": slot, "reason": reason,
+                                         "created_at": _now()}),
+        lambda: log("AG-BRANCH", colleague, customer_id, "book_advisor", f"{reason}; customer agreed; {slot}",
+                    "booked"))
     return {"status": "ok", "referral_id": ref, "advisor": adviser, "slot": slot,
             "next": "The adviser gets a brief before the meeting." if family == "mortgage"
             else "The Advisor Agent will prepare Daniel's meeting brief."}
@@ -322,11 +427,7 @@ def find_client(name: str, tool_context: ToolContext) -> dict:
     Returns:
         Up to five matching clients with their ID, age and branch.
     """
-    rows = _rows(f"""SELECT c.customer_id, c.name, c.age, b.name AS branch FROM `{DATASET}.customers` c
-                     LEFT JOIN `{DATASET}.branches` b USING (branch_id)
-                     WHERE c.name IS NOT NULL AND LOWER(c.name) LIKE LOWER(@n) ORDER BY c.name LIMIT 5""",
-                 [P("n", "STRING", f"%{name.strip()}%")])
-    return {"status": "ok", "clients": _clean(rows)}
+    return {"status": "ok", "clients": _any_client(name)}
 
 
 def meeting_brief(customer_id: str, tool_context: ToolContext) -> dict:
@@ -341,8 +442,7 @@ def meeting_brief(customer_id: str, tool_context: ToolContext) -> dict:
     snap = customer_snapshot(customer_id, tool_context)
     if snap.get("status") != "ok":
         return snap
-    notes = _clean(_rows(f"SELECT noted_on, type, text FROM `{DATASET}.notes` WHERE customer_id = @c "
-                         f"AND type != 'vulnerability' ORDER BY noted_on DESC", [P("c", "STRING", customer_id)]))
+    notes = _branch_notes(customer_id)
     ref = _clean(_rows(f"""SELECT referral_id, created_at, reason, status FROM `{DATASET}.referrals`
                            WHERE customer_id = @c ORDER BY created_at DESC LIMIT 1""",
                        [P("c", "STRING", customer_id)]))
@@ -363,10 +463,8 @@ def next_best_actions(customer_id: str, tool_context: ToolContext) -> dict:
     accts = _accounts(customer_id)
     current = sum(a["balance_gbp"] for a in accts if a["type"] == "current")
     savings = sum(a["balance_gbp"] for a in accts if a["type"] == "savings")
-    notes = " ".join(n["text"] for n in _clean(_rows(
-        f"SELECT text FROM `{DATASET}.notes` WHERE customer_id = @c", [P("c", "STRING", customer_id)]))).lower()
-    risk = ((_rows(f"SELECT risk_profile FROM `{DATASET}.customers` WHERE customer_id = @c",
-                   [P("c", "STRING", customer_id)]) or [{}])[0].get("risk_profile") or "")
+    notes = " ".join(n["text"] for n in _all_notes(customer_id)).lower()
+    risk = _risk(customer_id)
     opts = []
     reminder = "Complete the attitude-to-risk and capacity-for-loss assessment before any recommendation."
     if "final salary" in notes or "defined benefit" in notes:

@@ -5,6 +5,7 @@ call). The page itself lives at jamestuttiett.uk/google-vera/.
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
@@ -75,7 +76,8 @@ for _t in _error_types():
     app.add_exception_handler(_t, _errors)
 
 
-@app.get("/healthz")
+@app.get("/health")
+@app.get("/healthz")  # Cloud Run keeps /healthz for itself, so use /health from outside
 def healthz() -> dict:
     return {"ok": True}
 
@@ -92,6 +94,20 @@ def _dataset_location() -> str:
 def ping() -> dict:
     return {"ok": True, "model": MODEL, "data_location": _dataset_location(),
             "region": os.environ.get("REGION", ""), "images": bool(BUCKET)}
+
+
+
+@app.post("/api/warm", dependencies=[Depends(guard)])
+def warm() -> dict:
+    """The page calls this when it connects, so the first click of a run is as quick as the rest."""
+    out = vt.warm()
+    try:
+        from vera_agent import guardrails as g
+        if g.TEMPLATE:
+            g._armor()
+    except Exception:  # noqa: BLE001  warming must never fail the page
+        pass
+    return out
 
 # ---------------------------------------------------------------- agents, with a trace
 
@@ -236,7 +252,8 @@ async def assist(body: AssistIn) -> dict:
     r = client.models.generate_content(model=MODEL, contents=ASSIST_PROMPT + "\n".join(lines[-30:]),
                                        config=types.GenerateContentConfig(response_mime_type="application/json"))
     data = json.loads(r.text)
-    vt.log("AG-ASSIST", "CC-PRIYA", "V-1003", "agent_assist_brief", data.get("summary", "")[:300], "suggested")
+    cid = (getattr(s, "state", None) or {}).get("customer_id") or "V-1003"
+    vt.log("AG-ASSIST", "CC-PRIYA", cid, "agent_assist_brief", data.get("summary", "")[:300], "suggested")
     return {"assist": data, "ms": round((time.perf_counter() - t0) * 1000)}
 
 # ---------------------------------------------------------------- campaign studio (Gemini + Nano Banana 2)
@@ -246,7 +263,7 @@ STUDIO_AGENT = {"agent_id": "AG-STUDIO", "name": "Campaign studio: copy and imag
                 "owner": "Head of Marketing", "status": "approved",
                 "data_scope": "Product table and brand guide; no customer data", "risk_tier": "Medium",
                 "region": "EU data (BigQuery EU)", "approved_by": "Helen Marsh",
-                "eu_ai_act": "Limited risk: AI images labelled", "mrm_ref": "MRM-26-020"}
+                "eu_ai_act": "Limited risk: AI images labelled", "mrm_ref": "MRM-26-019"}
 
 
 def _asset(path: str):
@@ -350,6 +367,11 @@ class FaqIn(BaseModel):
     question: str
 
 
+def _faq_saved(question: str) -> str:
+    """Where the last good answer to this exact question is kept, as the fallback if Claude can't be reached."""
+    return f"faq/{hashlib.sha1(' '.join(question.lower().split()).encode()).hexdigest()[:16]}.json"
+
+
 def _claude(question: str) -> tuple[str, str]:
     from anthropic import AnthropicVertex
     last: Exception | None = None
@@ -379,7 +401,7 @@ def faq(body: FaqIn) -> dict:
     try:
         answer, region = _claude(q)
     except RuntimeError as exc:
-        saved = _asset("faq/latest.json") if BUCKET else None
+        saved = _asset(_faq_saved(q)) if BUCKET else None
         if saved is not None and saved.exists():
             out = json.loads(saved.download_as_text())
             return {**out, "status": "saved", "note": f"{exc}. Showing the answer saved in rehearsal."}
@@ -394,7 +416,7 @@ def faq(body: FaqIn) -> dict:
            "ms": round((time.perf_counter() - t0) * 1000), "armor": bool(os.environ.get("MODEL_ARMOR_TEMPLATE"))}
     vt.log("AG-FAQ", "Website visitor", None, "faq_answer", f"Q: {q[:200]}", "answered")
     if BUCKET:
-        _asset("faq/latest.json").upload_from_string(json.dumps(out), content_type="application/json")
+        _asset(_faq_saved(q)).upload_from_string(json.dumps(out), content_type="application/json")
     return out
 
 # ---------------------------------------------------------------- value tracker (BigQuery, live)
@@ -531,6 +553,11 @@ def reset() -> dict:
                  ['investments', 'isa', 'pensions', 'planning', 'protection'][OFFSET(MOD(n, 5))],
                  'new', NULL, NULL, NULL
           FROM UNNEST(GENERATE_ARRAY(1, {k})) AS n""")
+    vt.forget()
+    try:
+        vt.warm()  # so the first click after a reset is quick
+    except Exception:  # noqa: BLE001
+        pass
     for _, svc in RUNNERS.values():
         if hasattr(svc, "sessions"):
             svc.sessions.clear()

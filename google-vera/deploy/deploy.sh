@@ -66,7 +66,7 @@ rm -f "$ENV_YAML"
 URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)')
 echo
 echo "Live service: $URL"
-echo "Check it:     curl -s $URL/healthz"
+echo "Check it:     curl -s $URL/health"
 echo "Open https://jamestuttiett.uk/google-vera/ , press Connect, paste the service URL and your passcode."
 echo "First time only: Setup > Create persona images."
 echo "Interview day:  gcloud run services update $SERVICE --region $REGION --min-instances 1"
