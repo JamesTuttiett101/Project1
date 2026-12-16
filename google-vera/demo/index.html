@@ -334,7 +334,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
         <h3>Agent Assist for Priya <small>Gemini Enterprise for CX · Agent Assist</small></h3>
         <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
           <div class="mini" data-persona="priya" style="width:56px;height:56px">P</div>
-          <div class="note">Priya Shah, contact centre, Leeds. Before she calls Jordan back, Agent Assist briefs her from the app conversation.</div>
+          <div class="note">Priya Shah, contact centre, Leeds. Before she calls <span id="assistwho">Jordan</span> back, Agent Assist briefs her from the app conversation.</div>
         </div>
         <button class="btn blue" id="assistbtn" type="button">Brief Priya</button>
         <div id="assist" style="margin-top:12px"></div>
@@ -410,7 +410,7 @@ const gbp = (n, d = 0) => "£" + Number(n || 0).toLocaleString("en-GB", { minimu
 const REPLAY_KEY = "vera.replay";
 function replayGet(k) { try { return (JSON.parse(localStorage.getItem(REPLAY_KEY) || "{}"))[k] || null; } catch (e) { return null; } }
 function replaySet(k, v) { try { const all = JSON.parse(localStorage.getItem(REPLAY_KEY) || "{}"); all[k] = v; const ks = Object.keys(all); if (ks.length > 80) delete all[ks[0]]; localStorage.setItem(REPLAY_KEY, JSON.stringify(all)); } catch (e) {} }
-async function apiReplay(key, path, opts) { try { const r = await api(path, { timeout: 25000, ...opts }); replaySet(key, r); return r; }
+async function apiReplay(key, path, opts) { try { const r = await api(path, { timeout: replayGet(key) ? 25000 : 45000, ...opts }); replaySet(key, r); return r; }
   catch (e) { const c = replayGet(key); if (c && !/400|401|404/.test(e.message)) return { ...c, _replayed: true }; throw e; } }
 async function api(path, opts = {}) {
   if (!cfg.url || !cfg.code) { try { openDlg(); } catch (e) {} throw new Error("Not connected on this device. Tap the gear, enter the service address and passcode, then Connect."); }
@@ -532,7 +532,7 @@ async function gov() {
     [a.layer, a.model, a.owner].forEach(x => tr.appendChild(el("td", null, x)));
     const eu = el("td", null, a.eu_ai_act || "—"); if (a.risk_tier) eu.appendChild(el("div", "note", "Model risk: " + a.risk_tier)); tr.appendChild(eu);
     const s = el("td"); s.appendChild(el("span", "st " + a.status, LABEL[a.status] || a.status)); if (a.mrm_ref) s.appendChild(el("div", "note", a.mrm_ref));
-    if (a.status === "pending") { const b = el("button", "btn blue", "Approve as Helen"); b.type = "button"; b.style.cssText = "margin-top:6px;padding:5px 10px;font-size:12.5px"; b.onclick = async () => { b.disabled = true; await api("/api/governance/approve", { method: "POST", body: JSON.stringify({ agent_id: a.agent_id }) }); gov(); }; s.appendChild(el("br")); s.appendChild(b); }
+    if (a.status === "pending") { const b = el("button", "btn blue", "Approve as Helen"); b.type = "button"; b.style.cssText = "margin-top:6px;padding:5px 10px;font-size:12.5px"; b.onclick = async () => { b.disabled = true; try { await api("/api/governance/approve", { method: "POST", body: JSON.stringify({ agent_id: a.agent_id }) }); gov(); } catch (e) { b.disabled = false; b.textContent = "Try again: " + e.message; } }; s.appendChild(el("br")); s.appendChild(b); }
     tr.appendChild(s); tb.appendChild(tr); });
   const rz = $("#resid"); rz.textContent = ""; rz.appendChild(rows([["Customer data", g.residency.data], ["Agents run on", g.residency.service], ["Model", g.residency.model], ["Model Armor template", g.residency.model_armor], ["Training on Vera's data", "None (Google Cloud terms)"], ["Zero data retention", "Caching off, no consumer search grounding, Claude on its ZDR route"]]));
   const sec = $("#sec"); sec.textContent = ""; if (!g.security.length) sec.appendChild(el("div", null, "No events. Try the red prompt on the branch tab."));
@@ -585,7 +585,7 @@ const APPC = {
     q: ["Can I get a better rate on my savings?", "Yes please, call me tomorrow morning"] } };
 function setApp(id) { appCust = id; const c = APPC[id]; delete sids.app;
   $$("#appseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === id)); $("#apphi").textContent = "Hi " + c.first; $("#appbal").textContent = c.bal;
-  $("#appwho").textContent = c.who; $("#appnote").textContent = c.note; const f = $("#appface"); f.dataset.persona = c.face; f.textContent = c.who[0];
+  $("#appwho").textContent = c.who; $("#appnote").textContent = c.note; $("#assistwho").textContent = c.first; const f = $("#appface"); f.dataset.persona = c.face; f.textContent = c.who[0];
   const chat = $('[data-who="app"]'), box = chat.querySelector(".msgs"); box.textContent = ""; addMsg(box, "a", `Hi ${c.first}. How can I help with your money today?`, "Vera · AI assistant");
   const qp = $("#appqp"); qp.textContent = ""; c.q.forEach(t => { const b = el("button", "q", t); b.type = "button"; b.onclick = () => send(chat, t); qp.appendChild(b); });
   $("#supp").hidden = !c.care; if (c.care) $("#promo").hidden = true; else if ($("#promo").children.length && $("#camp .card.ok")) $("#promo").hidden = false;
@@ -634,7 +634,7 @@ function renderCampaign(c) { const out = $("#camp"); out.textContent = ""; const
     b.onclick = async () => { b.disabled = true; try { const r = await api("/api/campaign/approve", { method: "POST", body: JSON.stringify({ campaign_id: c.campaign_id }) }); renderCampaign(r); showPromo(r); logs(); } catch (e) { b.disabled = false; n.appendChild(el("div", "dont", e.message)); } };
     n.appendChild(b); }
   out.appendChild(n); }
-$("#campbtn").onclick = async () => { const out = $("#camp"), b = $("#campbtn"); b.disabled = true; out.textContent = "Writing the copy and making the image, about 20 seconds…";
+$("#campbtn").onclick = async () => { const out = $("#camp"), b = $("#campbtn"); b.disabled = true; out.textContent = "Writing the copy and making the image, about 30 seconds…";
   try { const c = await api("/api/campaign", { method: "POST", body: JSON.stringify({ product_id: "P-FIX1" }) }); renderCampaign(c); logs(); }
   catch (e) { out.textContent = e.message; $("#camplast").hidden = false; } finally { b.disabled = false; } };
 $("#camplast").onclick = async () => { try { const c = await api("/api/campaign/latest"); renderCampaign(c); if (c.status === "approved") showPromo(c); } catch (e) { $("#camp").textContent = e.message; } };
@@ -642,7 +642,7 @@ $("#camplast").onclick = async () => { try { const c = await api("/api/campaign/
 /* connection */
 function setStatus(on, t) { $("#status").textContent = t; $("#status").classList.toggle("on", on); }
 async function connect() { if (!cfg.url || !cfg.code) { setStatus(false, "Not connected"); return "missing"; }
-  try { const p = await api("/api/ping"); imagesOn = p.images; setStatus(true, `Live · data in ${p.data_location}`); personas(); show(tab); return true; } catch (e) { setStatus(false, "Not connected"); return e.message; } }
+  try { const p = await api("/api/ping"); imagesOn = p.images; setStatus(true, `Live · data in ${p.data_location}`); personas(); show(tab); api("/api/warm", { method: "POST", timeout: 60000 }).catch(() => {}); return true; } catch (e) { setStatus(false, "Not connected"); return e.message; } }
 function openDlg() { $("#url").value = cfg.url; $("#code").value = cfg.code; $("#cerr").textContent = ""; $("#dlg").showModal(); }
 $("#setupbtn").onclick = openDlg;
 $("#connect").onclick = async () => { cfg.url = $("#url").value.trim(); cfg.code = $("#code").value; store.set("vera.url", cfg.url); store.set("vera.code", cfg.code, true); store.set("vera.code", $("#remember").checked ? cfg.code : ""); const r = await connect(); if (r === true) $("#dlg").close(); else $("#cerr").textContent = r === "missing" ? "Enter both." : r; };
@@ -657,9 +657,10 @@ $("#mkimg").onclick = async () => { const keys = ["sarah", "margaret", "frank", 
         if (!busy) { failed.push(k); break; }
         for (let s = 30 * attempt; s > 0; s--) { n.textContent = `Google asked us to slow down. Retrying ${k} in ${s} s (${i} of ${keys.length} done)…`; await wait(1000); } } } }
   n.textContent = failed.length ? `Done, except ${failed.join(", ")}: press again to retry those (finished faces are kept).` : "Done. Images are AI-generated with Nano Banana 2."; imagesOn = true; $$("[data-persona] img").forEach(i => i.remove()); personas(); };
-$("#reset").onclick = async () => { try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; $("#camp").textContent = ""; $("#promo").hidden = true; $("#camplast").hidden = false; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); setApp("V-1003"); } catch (e) { $("#cerr").textContent = e.message; } };
-function greet() { const b = $('[data-who="branch"] .msgs'); if (!b.children.length) addMsg(b, "a", "Morning, Sarah. Tell me who's at your counter and I'll pull up what you need.", "Assistant");
-  const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", "Morning, Daniel. You have a new referral from Harrogate. Want the brief?", "Advisor Agent");
+$("#reset").onclick = async () => { const rb = $("#reset"); rb.disabled = true; $("#cerr").textContent = "Resetting, about 30 seconds…"; try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; $("#camp").textContent = ""; $("#promo").hidden = true; $("#camplast").hidden = false; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); setApp("V-1003"); } catch (e) { $("#cerr").textContent = e.message; } finally { rb.disabled = false; } };
+function greet() { const h = new Date().getHours(), hi = h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening";
+  const b = $('[data-who="branch"] .msgs'); if (!b.children.length) addMsg(b, "a", hi + ", Sarah. Tell me who's at your counter and I'll pull up what you need.", "Assistant");
+  const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", hi + ", Daniel. You have a new referral from Harrogate. Want the brief?", "Advisor Agent");
   const p = $('[data-who="app"] .msgs'); if (!p.children.length) addMsg(p, "a", "Hi Jordan. How can I help with your money today?", "Vera · AI assistant"); }
 greet(); connect().then(r => { if (r === "missing" || /passcode/i.test(r)) openDlg(); else if (r !== true) setStatus(false, "Offline · rehearsal replay"); });
 }
