@@ -128,7 +128,7 @@ details.logline summary.fresh{animation:fresh 2.4s ease-out;border-radius:8px}
 .levers{margin:4px 0 14px}
 .levers h3{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 8px}
 .levers .tile b{font-size:24px}
-.levers .tile em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:2px}
+.vhero .tile em,.levers .tile em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:2px}
 .vfoot{font-size:12px;color:var(--muted);margin-top:14px}
 .tbtn.gear{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:17px;line-height:1}
 .replay{font-size:11.5px;color:var(--bronze);background:var(--goldtint);border-radius:999px;padding:2px 9px;align-self:flex-start}
@@ -249,7 +249,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
         </div></div>
     </aside>
     <div class="chat" data-who="branch">
-      <header><div><b>Branch assistant</b><small>Guidance and referrals. Only qualified advisors give advice.</small></div><span class="where">Gemini · BigQuery EU · Model Armor</span></header>
+      <header><div><b>Branch assistant</b><small>Guidance and referrals. Only qualified advisors give advice.</small></div><span class="where">Agent Platform · Gemini · BigQuery EU</span></header>
       <div class="msgs"></div>
       <div class="bench"><label for="bench-branch">Try another customer</label><select id="bench-branch">
         <option value="">Choose…</option>
@@ -284,7 +284,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
         </div></div>
     </aside>
     <div class="chat" data-who="advisor">
-      <header><div><b>Advisor Agent</b><small>Drafts only. The advisor decides and signs.</small></div><span class="where">Gemini · BigQuery EU · Model Armor</span></header>
+      <header><div><b>Advisor Agent</b><small>Drafts only. The advisor decides and signs.</small></div><span class="where">Agent Platform · Gemini · BigQuery EU</span></header>
       <div class="msgs"></div>
       <div class="bench"><label for="bench-advisor">Try another client</label><select id="bench-advisor">
         <option value="">Choose…</option>
@@ -325,13 +325,13 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn blue" id="campbtn" type="button">Create the campaign</button><button class="btn ghost" id="camplast" type="button" hidden>Show the last one</button></div>
         <div id="camp" style="margin-top:10px"></div>
       </div>
-      <div class="panel"><h3>Customer in the app <small>Gemini Enterprise for CX</small></h3><div style="display:flex;gap:12px;align-items:center">
+      <div class="panel"><h3>Customer in the app <small>Gemini Enterprise for CX · CX Agent Studio</small></h3><div style="display:flex;gap:12px;align-items:center">
         <div class="mini" data-persona="jordan" id="appface" style="width:56px;height:56px">J</div>
         <div style="flex:1;min-width:0"><b id="appwho">Jordan Reid, 29</b><div class="note" id="appnote">Physiotherapist. Data signals: three transfers to another bank's savings account in six weeks; viewed the rates page four times.</div>
           <div class="seg" id="appseg" role="group" aria-label="Signed-in customer"><button type="button" data-c="V-1003" aria-pressed="true">Jordan</button><button type="button" data-c="V-9007" aria-pressed="false">Ellie</button><button type="button" data-c="V-9008" aria-pressed="false">Dean</button></div></div>
       </div></div>
-      <div class="panel">
-        <h3>Agent Assist for Priya <small>Gemini Enterprise for CX</small></h3>
+      <div class="panel" id="assistpanel">
+        <h3>Agent Assist for Priya <small>Gemini Enterprise for CX · Agent Assist</small></h3>
         <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
           <div class="mini" data-persona="priya" style="width:56px;height:56px">P</div>
           <div class="note">Priya Shah, contact centre, Leeds. Before she calls Jordan back, Agent Assist briefs her from the app conversation.</div>
@@ -385,6 +385,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
     <p class="note" style="margin:0">Paste the service address that deploy.sh printed, and your passcode.</p>
     <label for="url">Service URL</label><input id="url" placeholder="https://vera-demo-…run.app" autocomplete="off">
     <label for="code">Passcode</label><input id="code" type="password" autocomplete="off">
+    <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input id="remember" type="checkbox" style="width:auto" checked> Remember on this device</label>
     <div class="err" id="cerr"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="btn" id="connect" type="button">Connect</button>
@@ -401,18 +402,20 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:8px;padding:1
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
 const store = { get(k, s) { try { return (s ? sessionStorage : localStorage).getItem(k) || ""; } catch (e) { return ""; } }, set(k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} } };
-let cfg = { url: store.get("vera.url"), code: store.get("vera.code", true) }, imagesOn = false;
+let cfg = { url: store.get("vera.url"), code: store.get("vera.code", true) || store.get("vera.code") }, imagesOn = false;
 const sids = {}, base = () => cfg.url.replace(/\/$/, "");
 const gbpm = n => "£" + (Number(n || 0) / 1e6).toFixed(1) + "m";
 const gbp = (n, d = 0) => "£" + Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const REPLAY_KEY = "vera.replay";
 function replayGet(k) { try { return (JSON.parse(localStorage.getItem(REPLAY_KEY) || "{}"))[k] || null; } catch (e) { return null; } }
 function replaySet(k, v) { try { const all = JSON.parse(localStorage.getItem(REPLAY_KEY) || "{}"); all[k] = v; const ks = Object.keys(all); if (ks.length > 80) delete all[ks[0]]; localStorage.setItem(REPLAY_KEY, JSON.stringify(all)); } catch (e) {} }
-async function apiReplay(key, path, opts) { try { const r = await api(path, opts); replaySet(key, r); return r; }
+async function apiReplay(key, path, opts) { try { const r = await api(path, { ...opts, timeout: 25000 }); replaySet(key, r); return r; }
   catch (e) { const c = replayGet(key); if (c && !/400|401|404/.test(e.message)) return { ...c, _replayed: true }; throw e; } }
 async function api(path, opts = {}) {
   if (!cfg.url || !cfg.code) { try { openDlg(); } catch (e) {} throw new Error("Not connected on this device. Tap the gear, enter the service address and passcode, then Connect."); }
-  const r = await fetch(base() + path, { ...opts, headers: { "Content-Type": "application/json", "X-Demo-Passcode": cfg.code } });
+  const { timeout, ...fo } = opts; const ac = timeout ? new AbortController() : null; const tm = ac ? setTimeout(() => ac.abort(), timeout) : null;
+  let r; try { r = await fetch(base() + path, { ...fo, signal: ac ? ac.signal : undefined, headers: { "Content-Type": "application/json", "X-Demo-Passcode": cfg.code } }); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "The live service took too long" : "Network: " + e.message); } finally { if (tm) clearTimeout(tm); }
   let b = {}; try { b = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(b.detail || ("HTTP " + r.status)); return b;
 }
@@ -446,7 +449,7 @@ function renderCard(box, c) {
     n.appendChild(el("div", "k", `${cu.occupation || "Customer"} · with Vera since ${(cu.customer_since || "").slice(0, 4)} · last advisor contact: ${cu.last_advisor_contact || "never"}`));
     n.appendChild(rows((c.accounts || []).map(a => [a.product || "Current account", gbp(a.balance_gbp, 2), "money"])));
     const ch = el("div", "chips"); (c.signals || []).forEach(s => ch.appendChild(el("span", "chip sig", s.detail))); (c.care_flags || []).forEach(f => ch.appendChild(el("span", "chip flag", "Support need: " + f.flag.replace(/_/g, " ")))); n.appendChild(ch);
-    const src = el("div", "src"); src.appendChild(el("b", null, "Live: ")); src.append("BigQuery EU, fed from core banking. "); src.appendChild(el("b", null, "In production: ")); src.append("policy and product search across SharePoint in the Gemini Enterprise app."); n.appendChild(src);
+    const src = el("div", "src"); src.appendChild(el("b", null, "Live: ")); src.append("BigQuery EU, fed from core banking. "); src.appendChild(el("b", null, "In production: ")); src.append("CRM on AWS through its API, and policy and product search across SharePoint in the Gemini Enterprise app, under the Microsoft Entra ID permissions Sarah already has."); n.appendChild(src);
   } else if (c.type === "suggestion") {
     const wealth = c.advisor_needed;
     n = card(wealth ? "wealth" : "ai", "Suggested conversation: " + c.conversation);
@@ -468,7 +471,7 @@ function renderCard(box, c) {
     n.appendChild(rows([...(c.accounts || []).map(a => [a.product || "Current account", gbp(a.balance_gbp, 2), "money"]), ["Investments held", (c.investments || []).length ? (c.investments || []).map(i => i.product).join(", ") : "None"]]));
     (c.branch_notes || []).forEach(x => n.appendChild(el("div", "k", "Branch note: " + x.text)));
     if (c.referral) n.appendChild(el("div", "k", "Referred by the branch: " + c.referral.reason));
-    const src = el("div", "src"); src.appendChild(el("b", null, "Live: ")); src.append("BigQuery EU. "); src.appendChild(el("b", null, "In production: ")); src.append("holdings from the portfolio platform on Azure through its API, and past letters from SharePoint through the Gemini Enterprise connector."); n.appendChild(src);
+    const src = el("div", "src"); src.appendChild(el("b", null, "Live: ")); src.append("BigQuery EU. "); src.appendChild(el("b", null, "In production: ")); src.append("holdings from the portfolio platform on Azure through its API, and past letters from SharePoint through the Gemini Enterprise connector, which keeps existing Entra ID permissions."); n.appendChild(src);
   } else if (c.type === "options") {
     n = card("ai", "Options to explore (your judgement, not recommendations)"); const ol = el("ol"); (c.options || []).forEach(o => { const li = el("li"); li.appendChild(el("b", null, o.option)); li.append(" · " + o.reason + " · " + o.product); ol.appendChild(li); }); n.appendChild(ol); if (c.reminder) n.appendChild(el("div", "dont", c.reminder));
   } else if (c.type === "draft") {
@@ -496,7 +499,7 @@ async function send(chat, text) {
   btn.disabled = true; addMsg(box, "u", text); const w = addMsg(box, "sys", "Thinking…");
   try { const r = await apiReplay(`chat|${who}|${who === "app" ? appCust : ""}|${text}`, "/api/chat/" + who, { method: "POST", body: JSON.stringify({ session_id: sids[who] || null, message: text, customer_id: who === "app" ? appCust : null }) });
     if (!r._replayed) sids[who] = r.session_id; w.remove(); if (r._replayed) box.appendChild(el("span", "replay", "Replayed from rehearsal: the live service didn't answer")); (r.cards || []).forEach(c => renderCard(box, c));
-    addMsg(box, "a", r.answer || "Sorry, I didn't catch that.", who === "app" ? "Vera" : "Assistant"); howItWorked(box, r); logs();
+    addMsg(box, "a", r.answer || "Sorry, I didn't catch that.", who === "app" ? "Vera · AI assistant" : "Assistant"); howItWorked(box, r); logs();
   } catch (e) { w.textContent = "Something went wrong: " + e.message; }
   btn.disabled = false;
 }
@@ -542,8 +545,8 @@ async function value() {
   let v; try { v = await api("/api/tracker"); } catch (e) { return; }
   const k = $("#vkpi"); k.textContent = "";
   const wk = (v.weekly[v.weekly.length - 1] || {}).referrals || 0, hours = Math.round(wk * 0.75 * 35 / 60);
-  [["Referrals today", v.today.toLocaleString("en-GB"), "blue", "today"], ["Pipeline value", gbpm(v.pipeline_gbp), "gold"], ["Conversion to investing", (v.conversion_rate * 100).toFixed(1) + "%", "green"], ["New money, 12 weeks", gbpm(v.new_money_gbp), "gold"], ["Advisor hours back this week", hours.toLocaleString("en-GB"), "green"], ["Routed to support today", String(v.care_today), "red"]]
-    .forEach(([l, x, c, id]) => { const d = el("div", "tile " + c); const b = el("b", null, x); if (id === "today" && lastToday !== null && v.today > lastToday) b.className = "bump"; d.appendChild(b); d.appendChild(el("span", null, l)); k.appendChild(d); });
+  [["Referrals today", v.today.toLocaleString("en-GB"), "blue", "today", "Wave 1 · branch to wealth"], ["Pipeline value", gbpm(v.pipeline_gbp), "gold", "", "Wave 1"], ["Conversion to investing", (v.conversion_rate * 100).toFixed(1) + "%", "green", "", "Wave 1"], ["New money, 12 weeks", gbpm(v.new_money_gbp), "gold", "", "Wave 1 · the board number"], ["Advisor hours back this week", hours.toLocaleString("en-GB"), "green", "", "Freed capacity, not P&L"], ["Routed to support today", String(v.care_today), "red", "", "Consumer Duty"]]
+    .forEach(([l, x, c, id, sub]) => { const d = el("div", "tile " + c); const b = el("b", null, x); if (id === "today" && lastToday !== null && v.today > lastToday) b.className = "bump"; d.appendChild(b); d.appendChild(el("span", null, l)); if (sub) d.appendChild(el("em", null, sub)); k.appendChild(d); });
   lastToday = v.today;
   const w = v.weekly.slice(-12), mx = Math.max(...w.map(x => x.referrals), 1), mx2 = Math.max(...w.map(x => x.new_money_gbp || 0), 1);
   const draw = (id, ax, key, max, fmt) => { const b = $(id); b.textContent = ""; $(ax).textContent = "";
@@ -552,7 +555,7 @@ async function value() {
   draw("#vbars2", "#vaxis2", "new_money_gbp", mx2, n => "£" + (n / 1e6).toFixed(1) + "m");
   const f = $("#vfeed"); f.textContent = ""; if (!v.latest.length) f.appendChild(el("div", null, "No referrals yet today. Book Margaret's meeting on the branch tab."));
   v.latest.forEach((r, i) => { const d = el("div", i === 0 && v.today > 0 ? "fresh" : ""); d.appendChild(el("span", null, `${time(r.created_at)} · ${r.customer || "Customer"} · ${r.branch || ""}`)); d.appendChild(el("span", null, r.reason)); f.appendChild(d); });
-  $("#vnote").textContent = `Pipeline = ${v.open_referrals.toLocaleString("en-GB")} open referrals × ${(v.conversion_rate * 100).toFixed(1)}% historic conversion × ${gbp(v.avg_invested_gbp)} average invested. Advisor hours = this week's referrals × 75% that meet × 35 minutes of preparation saved per meeting (RBC publishes 30 to 40).`;
+  $("#vnote").textContent = `Pipeline = ${v.open_referrals.toLocaleString("en-GB")} open referrals × ${(v.conversion_rate * 100).toFixed(1)}% historic conversion × ${gbp(v.avg_invested_gbp)} average invested. Advisor hours = this week's referrals × 75% that meet × 35 minutes of preparation saved per meeting (RBC reports 30 to 40 in its pilots).`;
   const lv = $("#vlevers"); if (!lv.children.length) [["£15.0m", "Deposits retained", "App and contact centre, wave 2"], ["£9.0m", "Loan conversion", "Application assist, wave 3"], ["£5.8m", "Cost to serve", "Contact-centre handle time"], ["£6.7m", "Advisor capacity", "Freed time, kept apart from P&L"]]
     .forEach(([x, l, sub]) => { const d = el("div", "tile"); d.appendChild(el("b", null, x)); d.appendChild(el("span", null, l)); d.appendChild(el("em", null, sub)); lv.appendChild(d); });
 }
@@ -582,7 +585,7 @@ const APPC = {
 function setApp(id) { appCust = id; const c = APPC[id]; delete sids.app;
   $$("#appseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === id)); $("#apphi").textContent = "Hi " + c.first; $("#appbal").textContent = c.bal;
   $("#appwho").textContent = c.who; $("#appnote").textContent = c.note; const f = $("#appface"); f.dataset.persona = c.face; f.textContent = c.who[0];
-  const chat = $('[data-who="app"]'), box = chat.querySelector(".msgs"); box.textContent = ""; addMsg(box, "a", `Hi ${c.first}. How can I help with your money today?`, "Vera");
+  const chat = $('[data-who="app"]'), box = chat.querySelector(".msgs"); box.textContent = ""; addMsg(box, "a", `Hi ${c.first}. How can I help with your money today?`, "Vera · AI assistant");
   const qp = $("#appqp"); qp.textContent = ""; c.q.forEach(t => { const b = el("button", "q", t); b.type = "button"; b.onclick = () => send(chat, t); qp.appendChild(b); });
   $("#supp").hidden = !c.care; if (c.care) $("#promo").hidden = true; else if ($("#promo").children.length && $("#camp .card.ok")) $("#promo").hidden = false;
   $("#assist").textContent = ""; personas(); }
@@ -600,11 +603,16 @@ $("#faqform").addEventListener("submit", e => { e.preventDefault(); const i = $(
 $$(".fq").forEach(b => b.onclick = () => askFaq(b.textContent));
 
 /* agent assist */
-$("#assistbtn").onclick = async () => { const out = $("#assist"); if (!sids.app) { out.textContent = "Start the app conversation first."; return; }
-  out.textContent = "Briefing Priya…"; try { const r = await apiReplay("assist|" + appCust, "/api/assist", { method: "POST", body: JSON.stringify({ session_id: sids.app }) }); const a = r.assist; out.textContent = "";
-    const c = card("ai", "Before you call Jordan"); c.appendChild(el("div", null, a.summary)); c.appendChild(rows([["Mood", a.customer_mood], ["Churn risk", a.churn_risk]]));
+$("#assistbtn").onclick = async () => { const out = $("#assist"), talked = $('[data-who="app"] .msgs .m.u');
+  if (!talked) { out.textContent = "Start the app conversation first."; return; }
+  out.textContent = "Briefing Priya…"; try { let r;
+    if (sids.app) r = await apiReplay("assist|" + appCust, "/api/assist", { method: "POST", body: JSON.stringify({ session_id: sids.app }) });
+    else { r = replayGet("assist|" + appCust); if (!r) throw new Error("The live service didn't answer and there's no rehearsal saved for this customer."); r = { ...r, _replayed: true }; }
+    const a = r.assist; out.textContent = ""; if (r._replayed) out.appendChild(el("span", "replay", "Replayed from rehearsal"));
+    const c = card("ai", "Before you call " + ((APPC[appCust] || {}).first || "the customer")); c.appendChild(el("div", null, a.summary)); c.appendChild(rows([["Mood", a.customer_mood], ["Churn risk", a.churn_risk]]));
     c.appendChild(el("div", "say", "“" + a.suggested_opening + "”")); const ul = el("ul"); (a.facts_to_confirm || []).forEach(x => ul.appendChild(el("li", null, x))); c.appendChild(ul);
-    c.appendChild(el("div", "dont", a.compliance)); c.appendChild(el("div", "k", `Gemini · ${(r.ms / 1000).toFixed(1)} s · logged`)); out.appendChild(c); logs();
+    c.appendChild(el("div", "dont", a.compliance)); c.appendChild(el("div", "k", `Gemini · ${((r.ms || 0) / 1000).toFixed(1)} s · logged`)); out.appendChild(c); logs();
+    try { $("#assistpanel").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
   } catch (e) { out.textContent = e.message; } };
 
 /* campaign studio */
@@ -632,7 +640,7 @@ async function connect() { if (!cfg.url || !cfg.code) { setStatus(false, "Not co
   try { const p = await api("/api/ping"); imagesOn = p.images; setStatus(true, `Live · data in ${p.data_location}`); personas(); show(tab); return true; } catch (e) { setStatus(false, "Not connected"); return e.message; } }
 function openDlg() { $("#url").value = cfg.url; $("#code").value = cfg.code; $("#cerr").textContent = ""; $("#dlg").showModal(); }
 $("#setupbtn").onclick = openDlg;
-$("#connect").onclick = async () => { cfg.url = $("#url").value.trim(); cfg.code = $("#code").value; store.set("vera.url", cfg.url); store.set("vera.code", cfg.code, true); const r = await connect(); if (r === true) $("#dlg").close(); else $("#cerr").textContent = r === "missing" ? "Enter both." : r; };
+$("#connect").onclick = async () => { cfg.url = $("#url").value.trim(); cfg.code = $("#code").value; store.set("vera.url", cfg.url); store.set("vera.code", cfg.code, true); store.set("vera.code", $("#remember").checked ? cfg.code : ""); const r = await connect(); if (r === true) $("#dlg").close(); else $("#cerr").textContent = r === "missing" ? "Enter both." : r; };
 $("#mkimg").onclick = async () => { const keys = ["sarah", "margaret", "frank", "daniel", "jordan", "priya", "helen", "tom", "aisha", "callum", "grace", "doreen", "leah", "martin", "patricia", "ellie", "dean"]; const n = $("#imgnote");
   const wait = ms => new Promise(r => setTimeout(r, ms)); const failed = [];
   for (const [i, k] of keys.entries()) {
@@ -647,8 +655,8 @@ $("#mkimg").onclick = async () => { const keys = ["sarah", "margaret", "frank", 
 $("#reset").onclick = async () => { try { await api("/api/reset", { method: "POST" }); Object.keys(sids).forEach(k => delete sids[k]); $$(".chat .msgs").forEach(b => b.textContent = ""); $("#assist").textContent = ""; $("#camp").textContent = ""; $("#promo").hidden = true; $("#camplast").hidden = false; seen = new Set(); $("#cerr").textContent = "Reset. Ready for a fresh run."; greet(); setApp("V-1003"); } catch (e) { $("#cerr").textContent = e.message; } };
 function greet() { const b = $('[data-who="branch"] .msgs'); if (!b.children.length) addMsg(b, "a", "Morning, Sarah. Tell me who's at your counter and I'll pull up what you need.", "Assistant");
   const a = $('[data-who="advisor"] .msgs'); if (!a.children.length) addMsg(a, "a", "Morning, Daniel. You have a new referral from Harrogate. Want the brief?", "Advisor Agent");
-  const p = $('[data-who="app"] .msgs'); if (!p.children.length) addMsg(p, "a", "Hi Jordan. How can I help with your money today?", "Vera"); }
-greet(); connect().then(r => { if (r !== true) openDlg(); });
+  const p = $('[data-who="app"] .msgs'); if (!p.children.length) addMsg(p, "a", "Hi Jordan. How can I help with your money today?", "Vera · AI assistant"); }
+greet(); connect().then(r => { if (r === "missing" || /passcode/i.test(r)) openDlg(); else if (r !== true) setStatus(false, "Offline · rehearsal replay"); });
 }
 </script>
 </body>
