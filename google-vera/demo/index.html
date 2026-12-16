@@ -601,8 +601,8 @@ async function askFaq(q) { const out = $("#faqa"); if (!q) return; out.textConte
     if (r.note) n.appendChild(el("div", "dont", r.note)); out.appendChild(n); gov();
   } catch (e) { out.textContent = "";
     if (/quota|not available|RateLimit|too long|Network/i.test(e.message)) { const n = card("ai", "Claude didn't answer: no quota in this project yet");
-      n.appendChild(el("div", "k", "Q: " + q)); n.appendChild(el("div", null, "The question passed Model Armor and went to Claude Sonnet 5 through Model Garden. Google returned a quota error because this new project has no Claude quota yet. With quota approved, the answer comes back here, screened on the way out and logged as AG-FAQ."));
-      n.appendChild(el("div", "k", "Google's reply: " + e.message.replace(/\. Enable Claude in Model Garden, then try again\.?/, ""))); out.appendChild(n); }
+      n.appendChild(el("div", "k", "Q: " + q)); n.appendChild(el("div", null, "The question passed Model Armor and went to Claude Sonnet 5 through Model Garden. Google refuses the call because this new project has no Claude quota yet. With quota approved, the answer comes back here, screened on the way out and logged as AG-FAQ."));
+      n.appendChild(el("div", "k", /too long/i.test(e.message) ? "No answer within 12 seconds, so the page stopped waiting." : "Google's reply: " + e.message.replace(/\. Enable Claude in Model Garden, then try again\.?/, ""))); out.appendChild(n); }
     else out.textContent = e.message; } }
 $("#faqform").addEventListener("submit", e => { e.preventDefault(); const i = $("#faqq"); const q = i.value.trim(); i.value = ""; askFaq(q); });
 $$(".fq").forEach(b => b.onclick = () => askFaq(b.textContent));
